@@ -12,6 +12,15 @@ Click the **Deploy to Cloudflare** button above. Cloudflare will automatically:
 3. Prompt you to set the required secrets (`API_KEY`, `ADMIN_PASSWORD`, and optional `SESSION_SECRET`).
 4. Deploy the Worker + self-hosted DaisyUI WebUI (`/web`) with automatic HTTPS.
 
+## Workers Git Builds (Existing Repo)
+
+If you connect your existing repo directly in Cloudflare Dashboard (**Workers & Pages → Import a repository** with **Root directory** = `cloudflare`) without committing your personal `database_id` into `wrangler.jsonc`:
+
+1. Add a **Build variable** `D1_DATABASE_ID` = your D1 database UUID (and optionally `D1_DATABASE_NAME` / `WORKER_NAME`).
+2. Set the **Deploy command** to `npm run deploy`.
+
+`scripts/deploy.mjs` will inject `D1_DATABASE_ID` at deploy time, apply D1 migrations, and run `wrangler deploy --keep-vars`.
+
 ## Manual CLI Deployment
 
 ```bash
