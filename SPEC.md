@@ -16,7 +16,7 @@ TingTing lets an individual forward raw bank SMS / email / app notifications to 
    - User pastes the prompt into any LLM (ChatGPT, Gemini, Claude, etc.).
    - LLM responds with a standardized Bank Parser JSON config.
    - User pastes that JSON into **Settings -> Import Bank Regex**, optionally dry-run tests it against the sample raw text, saves it, and optionally re-parses previously `unmatched` events.
-4. **Analyze & manage transactions** in a lightweight CDN-based **DaisyUI WebUI** with time-range presets, bank breakdowns, search/filters, and amount integer normalization.
+4. **Analyze & manage transactions** in a lightweight self-hosted **DaisyUI WebUI** (zero external CDN requests) with time-range presets, bank breakdowns, search/filters, and amount integer normalization.
 
 ---
 
@@ -61,7 +61,7 @@ Every `/webhook/*` endpoint MUST accept `API_KEY` from any of these three locati
 3. Query parameter: `?api_key=<API_KEY>`
 
 ### Admin WebUI & API Credentials (`/web`, `/api/*`)
-- Admin WebUI is served at **`/web`** (`/web`, `/web/`, `/web/app.js`).
+- Admin WebUI is served at **`/web`** (`/web`, `/web/`, `/web/app.js`, `/web/vendor/daisyui.min.css`, `/web/vendor/tailwindcss.min.js`).
 - `POST /api/auth/login` verifies `{ "password": "..." }` in constant time against `ADMIN_PASSWORD` and sets a stateless signed `HttpOnly` cookie (`tingting_session`, `SameSite=Lax`, `Path=/`, `Secure` over HTTPS).
   - Token format: `<base64url(JSON({ exp }))>.<base64url(HMAC-SHA256(payload, signingKey))>` — stateless and identical across Node, PHP, and Cloudflare Workers without requiring a DB sessions table.
 - `POST /api/auth/logout` clears `tingting_session`.
@@ -73,7 +73,7 @@ Every `/webhook/*` endpoint MUST accept `API_KEY` from any of these three locati
 ### Verification Requirements
 - Use constant-time comparison (e.g. comparing SHA-256 digests with `timingSafeEqual` / `hash_equals`) to prevent timing attacks.
 - Reject invalid/missing credentials with `401 Unauthorized` (`{ "ok": false, "error": "Unauthorized" }`).
-- Public endpoints: `GET /health`, `GET /`, `GET /web` (and `/web/app.js`), `POST /api/auth/login`, `POST /api/auth/logout`.
+- Public endpoints: `GET /health`, `GET /`, `GET /web` (plus `/web/app.js` and `/web/vendor/*`), `POST /api/auth/login`, `POST /api/auth/logout`.
 - All untrusted text (raw bank messages, content, sender names, bank txids) MUST be escaped or rendered via `textContent` in the WebUI to prevent XSS.
 
 ---
@@ -373,8 +373,8 @@ Supports explicit formats (`DD/MM/YYYY HH:mm`, `DD/MM/YYYY HH:mm:ss`, `DD-MM-YYY
 
 ## 7. WebUI Specification
 
-- Served at **`/web`** (`GET /web`, `GET /web/`, `GET /web/app.js`).
-- Delivered as lightweight static HTML + vanilla ES module JS loading **DaisyUI** and **Tailwind CSS** from CDN (zero frontend build step) with a custom professional fintech light/dark theme (slate + emerald-teal palette).
+- Served at **`/web`** (`GET /web`, `GET /web/`, `GET /web/app.js`, `GET /web/vendor/daisyui.min.css`, `GET /web/vendor/tailwindcss.min.js`).
+- Delivered as lightweight static HTML + vanilla ES module JS with vendored local **DaisyUI** and **Tailwind CSS** served directly from `/web/vendor/*` (zero frontend build step, zero external CDN requests) with a custom professional fintech light/dark theme (slate + emerald-teal palette).
 - Unauthenticated visitors see a dedicated Admin Password login screen (`POST /api/auth/login` using `HttpOnly` cookie, no credentials stored in `localStorage`).
 - Responsive layout supporting Desktop and Mobile, with Light/Dark theme toggle.
 - 6 primary views:

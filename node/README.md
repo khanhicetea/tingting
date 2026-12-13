@@ -1,6 +1,6 @@
 # TingTing — Node.js Port (`./node`)
 
-Reference implementation of [../SPEC.md](../SPEC.md) using Node.js (`>= 22.5`), built-in `node:sqlite`, zero external npm dependencies, and a lightweight DaisyUI CDN WebUI.
+Reference implementation of [../SPEC.md](../SPEC.md) using Node.js (`>= 22.5`), built-in `node:sqlite`, zero external npm dependencies, and a lightweight self-hosted DaisyUI WebUI (zero external CDN requests).
 
 ## Setup & Run
 

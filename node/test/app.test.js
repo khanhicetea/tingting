@@ -94,9 +94,30 @@ describe('TingTing Node Port E2E', () => {
     assert.match(html, /tab-llms/);
     assert.match(html, /llms-doc-code/);
     assert.match(html, /\/web\/app\.js/);
+    assert.match(html, /\/web\/vendor\/daisyui\.min\.css/);
+    assert.match(html, /\/web\/vendor\/tailwindcss\.min\.js/);
+    assert.doesNotMatch(html, /cdn\.jsdelivr\.net|cdn\.tailwindcss\.com|fonts\.googleapis\.com/);
 
     const jsRes = await fetch(`${baseUrl}/web/app.js`);
     assert.equal(jsRes.status, 200);
+
+    const daisyRes = await fetch(`${baseUrl}/web/vendor/daisyui.min.css`);
+    assert.equal(daisyRes.status, 200);
+    assert.match(daisyRes.headers.get('content-type') || '', /text\/css/);
+    assert.match(daisyRes.headers.get('cache-control') || '', /immutable/);
+    const daisyEtag = daisyRes.headers.get('etag');
+    assert.ok(daisyEtag);
+    assert.ok((await daisyRes.text()).length > 10000);
+
+    const daisy304 = await fetch(`${baseUrl}/web/vendor/daisyui.min.css`, {
+      headers: { 'If-None-Match': daisyEtag },
+    });
+    assert.equal(daisy304.status, 304);
+
+    const twRes = await fetch(`${baseUrl}/web/vendor/tailwindcss.min.js`);
+    assert.equal(twRes.status, 200);
+    assert.match(twRes.headers.get('content-type') || '', /javascript/);
+    assert.ok((await twRes.text()).length > 10000);
   });
 
   it('strictly separates Webhook API_KEY from Admin WebUI ADMIN_PASSWORD + HttpOnly cookie session', async () => {

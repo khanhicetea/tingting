@@ -5,8 +5,12 @@ export function normalizeRawText(text) {
   return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
 }
 
-export function sha256Hex(text) {
-  return crypto.createHash('sha256').update(String(text), 'utf8').digest('hex');
+export function sha256Hex(input) {
+  const hash = crypto.createHash('sha256');
+  if (Buffer.isBuffer(input) || input instanceof Uint8Array) {
+    return hash.update(input).digest('hex');
+  }
+  return hash.update(String(input), 'utf8').digest('hex');
 }
 
 const ALPHANUM_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';

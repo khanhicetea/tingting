@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import {
   buildClearSessionCookie,
   buildSessionCookie,
@@ -33,15 +34,55 @@ function sendJson(res, status, payload, extraHeaders = {}) {
   res.end(body);
 }
 
-function sendFile(res, filePath, contentType) {
+const vendorAssetCache = new Map();
+
+function sendFile(req, res, filePath, contentType, options = {}) {
+  const { immutable = false } = options;
   try {
-    const content = fs.readFileSync(filePath);
-    res.writeHead(200, {
+    let entry;
+    if (immutable && vendorAssetCache.has(filePath)) {
+      entry = vendorAssetCache.get(filePath);
+    } else {
+      const raw = fs.readFileSync(filePath);
+      const etag = `"${sha256Hex(raw).slice(0, 16)}"`;
+      entry = {
+        raw,
+        gzipped: immutable ? zlib.gzipSync(raw, { level: 6 }) : null,
+        etag,
+      };
+      if (immutable) {
+        vendorAssetCache.set(filePath, entry);
+      }
+    }
+
+    const cacheControl = immutable ? 'public, max-age=31536000, immutable' : 'no-cache';
+    if (immutable && req.headers['if-none-match'] === entry.etag) {
+      res.writeHead(304, {
+        'Cache-Control': cacheControl,
+        ETag: entry.etag,
+        Vary: 'Accept-Encoding',
+      });
+      res.end();
+      return;
+    }
+
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    const useGzip = immutable && entry.gzipped && /\bgzip\b/i.test(acceptEncoding);
+    const body = useGzip ? entry.gzipped : entry.raw;
+    const headers = {
       'Content-Type': contentType,
-      'Content-Length': content.length,
-      'Cache-Control': 'no-cache',
-    });
-    res.end(content);
+      'Content-Length': body.length,
+      'Cache-Control': cacheControl,
+      ETag: entry.etag,
+    };
+    if (immutable) {
+      headers.Vary = 'Accept-Encoding';
+    }
+    if (useGzip) {
+      headers['Content-Encoding'] = 'gzip';
+    }
+    res.writeHead(200, headers);
+    res.end(body);
   } catch {
     sendJson(res, 404, { ok: false, error: 'Static asset not found' });
   }
@@ -460,7 +501,7 @@ export function createApp({ db, config }) {
         return sendJson(res, 200, {
           ok: true,
           runtime: 'node',
-          version: '1.0.1',
+          version: '1.0.2',
           webhook_auth_configured: Boolean(config.apiKey),
           admin_auth_configured: Boolean(config.adminPassword),
         });
@@ -468,11 +509,31 @@ export function createApp({ db, config }) {
 
       // Admin WebUI served strictly at /web
       if (method === 'GET' && (pathname === '/web' || pathname === '/web/' || pathname === '/web/index.html')) {
-        return sendFile(res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8');
+        return sendFile(req, res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8');
       }
 
       if (method === 'GET' && pathname === '/web/app.js') {
-        return sendFile(res, path.join(publicDir, 'app.js'), 'application/javascript; charset=utf-8');
+        return sendFile(req, res, path.join(publicDir, 'app.js'), 'application/javascript; charset=utf-8');
+      }
+
+      if (method === 'GET' && pathname === '/web/vendor/daisyui.min.css') {
+        return sendFile(
+          req,
+          res,
+          path.join(publicDir, 'vendor', 'daisyui.min.css'),
+          'text/css; charset=utf-8',
+          { immutable: true }
+        );
+      }
+
+      if (method === 'GET' && pathname === '/web/vendor/tailwindcss.min.js') {
+        return sendFile(
+          req,
+          res,
+          path.join(publicDir, 'vendor', 'tailwindcss.min.js'),
+          'application/javascript; charset=utf-8',
+          { immutable: true }
+        );
       }
 
       // Admin Auth Login / Logout (public)

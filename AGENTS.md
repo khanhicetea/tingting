@@ -40,7 +40,7 @@ This repository is a multi-runtime monorepo for **TingTing** (personal bank tran
    - Avoid SQLite features unsupported by Cloudflare D1 (e.g., custom C extensions, filesystem PRAGMAs inside `db/schema.sql`). Keep runtime-specific PRAGMAs (like `PRAGMA journal_mode = WAL;`) in the Node/PHP DB bootstrap, NOT in `db/schema.sql`.
    - Store timestamps as ISO-8601 UTC strings (`YYYY-MM-DDTHH:mm:ss.sssZ`) so lexical ordering equals chronological ordering in SQLite.
 6. **Lightweight WebUI & Security**
-   - Keep WebUI zero-build (plain HTML + vanilla ES module JS + DaisyUI/Tailwind CDN).
+   - Keep WebUI zero-build and 100% self-hosted (plain HTML + vanilla ES module JS + vendored local DaisyUI/Tailwind under `/web/vendor/*`, zero external CDN requests).
    - Never inject untrusted webhook/transaction fields into raw `innerHTML`; always escape HTML or set `.textContent`.
    - Use native `<dialog>` elements with `overscroll-behavior: contain` and `closedby="any"` (plus pointer-bounds fallback when `closedBy` is unsupported).
 
