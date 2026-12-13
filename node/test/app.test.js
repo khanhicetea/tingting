@@ -612,4 +612,91 @@ describe('TingTing Node Port E2E', () => {
       await new Promise((resolve) => callbackServer.close(resolve));
     }
   });
+
+  it('supports iOS Shortcut quick setup: signed asset, iCloud link settings, QR info (no API_KEY leak), and Auto-Config URL scheme', async () => {
+    // 1. Auth isolation: unauthenticated and webhook API_KEY cannot access /api/ios-shortcut/*
+    assert.equal((await fetch(`${baseUrl}/api/ios-shortcut/info`)).status, 401);
+    assert.equal(
+      (
+        await fetch(`${baseUrl}/api/ios-shortcut/autoconfig`, {
+          method: 'POST',
+          headers: { 'X-Api-Key': WEBHOOK_API_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        })
+      ).status,
+      401,
+    );
+
+    // 2. Fallback signed .shortcut asset is served with application/x-shortcut
+    const assetRes = await fetch(`${baseUrl}/web/assets/TingTing-Forward.shortcut`);
+    assert.equal(assetRes.status, 200);
+    assert.match(assetRes.headers.get('content-type') || '', /application\/x-shortcut/);
+    const assetBuf = Buffer.from(await assetRes.arrayBuffer());
+    assert.ok(assetBuf.length > 5000);
+
+    // 3. GET /api/ios-shortcut/info returns QR & metadata without leaking API_KEY
+    const infoRes = await fetch(
+      `${baseUrl}/api/ios-shortcut/info?base_url=${encodeURIComponent('https://tingting.example.com')}`,
+      { headers: { Cookie: adminCookie } },
+    );
+    assert.equal(infoRes.status, 200);
+    const infoText = await infoRes.text();
+    assert.ok(!infoText.includes(WEBHOOK_API_KEY));
+    const info = JSON.parse(infoText);
+    assert.equal(info.ok, true);
+    assert.equal(info.shortcut_name, 'TingTing Forward');
+    assert.equal(info.fallback_available, true);
+    assert.equal(info.api_key_configured, true);
+    assert.equal(info.webhook_url, 'https://tingting.example.com/webhook/raw');
+    assert.equal(info.setup_page_url, 'https://tingting.example.com/web#ios-shortcut');
+    assert.ok(info.setup_qr_code.startsWith('data:image/png;base64,'));
+
+    // 4. PUT /api/settings validates iCloud link (rejects non-https) and persists valid https URL
+    const badSettings = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ios_shortcut_icloud_url: 'javascript:alert(1)' }),
+    });
+    assert.equal(badSettings.status, 400);
+
+    const icloudLink = 'https://www.icloud.com/shortcuts/abcdef1234567890abcdef1234567890';
+    const goodSettings = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ios_shortcut_icloud_url: icloudLink,
+        ios_shortcut_name: 'TingTing Forward',
+      }),
+    }).then((r) => r.json());
+    assert.equal(goodSettings.ok, true);
+    assert.equal(goodSettings.settings.ios_shortcut_icloud_url, icloudLink);
+
+    // 5. POST /api/ios-shortcut/autoconfig builds shortcuts://run-shortcut URL with setup JSON
+    const autoRes = await fetch(`${baseUrl}/api/ios-shortcut/autoconfig`, {
+      method: 'POST',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base_url: 'https://tingting.example.com/' }),
+    });
+    assert.equal(autoRes.status, 200);
+    assert.match(autoRes.headers.get('cache-control') || '', /no-store/i);
+    const autoData = await autoRes.json();
+    assert.equal(autoData.ok, true);
+    assert.equal(autoData.webhook_url, 'https://tingting.example.com/webhook/raw');
+    assert.ok(autoData.autoconfig_url.startsWith('shortcuts://run-shortcut?name=TingTing%20Forward&input=text&text='));
+    assert.ok(autoData.test_run_url.startsWith('shortcuts://run-shortcut?name=TingTing%20Forward&input=text&text='));
+
+    const parsedAuto = new URL(autoData.autoconfig_url);
+    const setupJson = JSON.parse(parsedAuto.searchParams.get('text'));
+    assert.equal(setupJson.tingting_setup, true);
+    assert.equal(setupJson.url, 'https://tingting.example.com/webhook/raw');
+    assert.equal(setupJson.api_key, WEBHOOK_API_KEY);
+
+    // 6. WebUI includes iOS Shortcut Quick Setup card and wiring
+    const html = await fetch(`${baseUrl}/web`).then((r) => r.text());
+    assert.match(html, /ios-shortcut-card/);
+    assert.match(html, /btn-ios-install-primary/);
+    assert.match(html, /btn-ios-autoconfig/);
+    const js = await fetch(`${baseUrl}/web/app.js`).then((r) => r.text());
+    assert.match(js, /\/api\/ios-shortcut\/autoconfig/);
+  });
 });

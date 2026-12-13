@@ -7,6 +7,8 @@ const config = loadConfig();
 const db = new TingTingDB(config.dbPath, {
   defaultTimezone: config.defaultTimezone,
   defaultCurrency: config.defaultCurrency,
+  iosShortcutIcloudUrl: config.iosShortcutIcloudUrl,
+  iosShortcutName: config.iosShortcutName,
 });
 
 const app = createApp({ db, config });

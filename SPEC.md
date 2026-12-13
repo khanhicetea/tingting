@@ -150,6 +150,8 @@ Key-value global settings table.
 | `normalize_amount_integer` | `"true"` | Default amount integer normalization when not overridden by a bank |
 | `default_timezone` | `"+07:00"` | Default timezone offset for date parsing & statistics bucketing |
 | `default_currency` | `"VND"` | Fallback currency if not captured by regex |
+| `ios_shortcut_icloud_url` | `""` | Optional official iCloud Share Link (`https://www.icloud.com/shortcuts/...`) for 1-tap iPhone shortcut installation |
+| `ios_shortcut_name` | `"TingTing Forward"` | Shortcut name invoked by the `shortcuts://run-shortcut` auto-configuration URL scheme |
 
 ### 4.5 `awaiting_transactions`
 Stores pre-created expected incoming transfer orders with an active time window, VietQR generation, and automatic outgoing webhook notification upon matching an incoming transaction.
@@ -319,7 +321,10 @@ Supports explicit formats (`DD/MM/YYYY HH:mm`, `DD/MM/YYYY HH:mm:ss`, `DD-MM-YYY
 - `POST /api/banks/import` -> Accepts a Bank JSON object, an array of Bank JSON objects, or `{ "json": "..." }` (tolerating markdown ```json fences). Validates regex syntax and upserts by `bank_code` (preserving existing `account_number` and `account_holder` if omitted).
 - `POST /api/banks/test` -> Accepts `{ config, raw_text }` and returns dry-run match & parsed output without writing to DB.
 - `GET /api/settings` -> Returns global settings.
-- `PUT /api/settings` -> Updates global settings.
+- `PUT /api/settings` -> Updates global settings (including `ios_shortcut_icloud_url` and `ios_shortcut_name`).
+- `GET /api/ios-shortcut/info` *(Admin Auth)* -> Returns iOS Shortcut quick-setup metadata (`shortcut_name`, `icloud_url`, `fallback_download_url`, `fallback_available`, `api_key_configured`, `recommended_base_url`, and a locally generated `setup_qr_code` PNG data URL pointing to `${base_url}/web#ios-shortcut`). Never returns `API_KEY`.
+- `POST /api/ios-shortcut/autoconfig` *(Admin Auth, `Cache-Control: no-store`)* -> Accepts `{ base_url?, shortcut_name? }` and builds the on-demand Apple Shortcuts URL scheme (`shortcuts://run-shortcut?name=...&input=text&text=...`) embedding `{ tingting_setup: true, url: "${base_url}/webhook/raw", api_key: "<API_KEY>" }`, plus a `test_run_url` for one-tap verification from iPhone.
+- `GET /web/assets/TingTing-Forward.shortcut` *(Public static asset)* -> Optional fallback Apple-signed `.shortcut` file served with `Content-Type: application/x-shortcut`.
 
 ### 6.8 Awaiting Transactions & Auto-Webhook Matching
 - `POST /api/awaiting-transactions` *(Admin Auth)*
@@ -383,6 +388,7 @@ Supports explicit formats (`DD/MM/YYYY HH:mm`, `DD/MM/YYYY HH:mm:ss`, `DD-MM-YYY
   3. **Chờ CK (Awaiting Transactions)**: Filterable list of pre-created awaiting transfer orders (`pending` / `matched` / `expired` / `cancelled`), create order modal with auto-generated `Alphanum{12}` code & webhook callback config, and QR code preview modal (VietQR base64 PNG).
   4. **Hook Events**: Filterable log of incoming webhooks, one-click **Copy AI Prompt** button, **Xem Prompt** modal, **Re-parse** single or all unmatched events, and **Test Webhook** modal to send a raw message directly from UI.
   5. **Cài đặt (Settings)**:
+     - **Cài nhanh iOS Shortcut (iOS 27+ App Notification)**: One-tap iCloud Link installation (with configurable `ios_shortcut_icloud_url` + signed `.shortcut` fallback), zero-typing Auto-Config button via `shortcuts://run-shortcut`, one-tap test run from iPhone, desktop-to-iPhone QR code (`/web#ios-shortcut`), and a compact iOS 27+ Notification Automation checklist.
      - Global options (`normalize_amount_integer`, timezone, currency) + Webhook `curl` examples.
      - **Import JSON từ AI** panel with live **Test Regex** preview before saving and one-click **Re-parse unmatched** after saving.
      - Bank list with receiving account configuration (**STK / Tên chủ TK** for VietQR), enable/disable toggle, `ignore_unmatched_events` toggle, edit JSON, clean data, and delete actions.

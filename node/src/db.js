@@ -115,6 +115,8 @@ export class TingTingDB {
       normalize_amount_integer: 'true',
       default_timezone: defaults.defaultTimezone || '+07:00',
       default_currency: defaults.defaultCurrency || 'VND',
+      ios_shortcut_icloud_url: defaults.iosShortcutIcloudUrl || '',
+      ios_shortcut_name: defaults.iosShortcutName || 'TingTing Forward',
     });
   }
 
@@ -162,6 +164,8 @@ export class TingTingDB {
       normalize_amount_integer: map.normalize_amount_integer !== 'false',
       default_timezone: map.default_timezone || '+07:00',
       default_currency: map.default_currency || 'VND',
+      ios_shortcut_icloud_url: map.ios_shortcut_icloud_url || '',
+      ios_shortcut_name: map.ios_shortcut_name || 'TingTing Forward',
     };
   }
 
@@ -170,6 +174,8 @@ export class TingTingDB {
       'normalize_amount_integer',
       'default_timezone',
       'default_currency',
+      'ios_shortcut_icloud_url',
+      'ios_shortcut_name',
     ]);
     const stmt = this.sqlite.prepare(
       `INSERT INTO app_settings (key, value, updated_at)
@@ -179,8 +185,14 @@ export class TingTingDB {
     const now = nowIso();
     for (const [key, val] of Object.entries(patch)) {
       if (!allowed.has(key) || val === undefined) continue;
-      const serialized =
-        key === 'normalize_amount_integer' ? (val ? 'true' : 'false') : String(val).trim();
+      let serialized;
+      if (key === 'normalize_amount_integer') {
+        serialized = val ? 'true' : 'false';
+      } else if (key === 'ios_shortcut_name') {
+        serialized = String(val || '').trim() || 'TingTing Forward';
+      } else {
+        serialized = String(val ?? '').trim();
+      }
       stmt.run(key, serialized, now);
     }
     return this.getSettings();

@@ -14,7 +14,7 @@
 - [✨ Tính năng nổi bật](#-tính-năng-nổi-bật)
 - [⚙️ Cách hoạt động](#️-cách-hoạt-động)
 - [🚀 Hướng dẫn triển khai](#-hướng-dẫn-triển-khai)
-- [📱 Hướng dẫn cấu hình tự động chuyển tiếp SMS trên iOS](#-hướng-dẫn-cấu-hình-tự-động-chuyển-tiếp-sms-trên-ios)
+- [📱 Hướng dẫn tự động chuyển tiếp thông báo ngân hàng trên iOS](#-hướng-dẫn-tự-động-chuyển-tiếp-thông-báo-ngân-hàng-trên-ios)
 - [🤖 Hướng dẫn sử dụng AI để tích hợp](#-hướng-dẫn-sử-dụng-ai-để-tích-hợp)
 - [📁 Cấu trúc dự án & Tài liệu kỹ thuật](#-cấu-trúc-dự-án--tài-liệu-kỹ-thuật)
 - [⚠️ Lưu ý quan trọng & Miễn trừ trách nhiệm](#️-lưu-ý-quan-trọng--miễn-trừ-trách-nhiệm)
@@ -62,7 +62,7 @@ Xây dựng bằng HTML/JS thuần + DaisyUI/Tailwind đóng gói sẵn trong m�
 
 ```mermaid
 flowchart TD
-    A["SMS / Thông báo ngân hàng (iPhone, Android, Email)"] -->|"POST /webhook/raw (X-Api-Key)"| B["TingTing Server"]
+    A["Thông báo App ngân hàng / SMS (iPhone iOS 27+, Android)"] -->|"POST /webhook/raw (X-Api-Key)"| B["TingTing Server"]
     B --> C{"Kiểm tra trùng lặp (SHA-256 raw_hash)"}
     C -->|"Đã tồn tại"| D["Ghi log duplicate & trả 200 OK"]
     C -->|"Tin mới"| E["Chạy Bank Regex theo độ ưu tiên"]
@@ -87,7 +87,7 @@ sequenceDiagram
     TT-->>App: Trả về mã code (VD: A7B9K2M4P6Q8) + ảnh VietQR (base64 PNG)
     App->>User: Hiển thị mã VietQR & nội dung chuyển khoản
     User->>Bank: Quét QR & chuyển khoản thành công
-    Bank->>TT: Điện thoại forward SMS → POST /webhook/raw
+    Bank->>TT: Điện thoại forward thông báo App / SMS → POST /webhook/raw
     TT->>TT: Parse giao dịch + Đối soát mã code & số tiền
     TT->>App: Bắn Outgoing Webhook xác nhận đã nhận tiền
     App-->>User: Kích hoạt dịch vụ / Xác nhận đơn hàng
@@ -185,6 +185,8 @@ npm test
 | `DB_PATH` | `./data/tingting.sqlite` (`/data/tingting.sqlite` trong Docker) | Đường dẫn tệp cơ sở dữ liệu SQLite |
 | `DEFAULT_TIMEZONE` | `+07:00` | Múi giờ mặc định để phân tích thời gian & gom nhóm thống kê |
 | `DEFAULT_CURRENCY` | `VND` | Đơn vị tiền tệ mặc định khi tin nhắn không ghi rõ |
+| `IOS_SHORTCUT_ICLOUD_URL` | *(tùy chọn)* | Liên kết iCloud Share (`https://www.icloud.com/shortcuts/...`) để cài nhanh Shortcut 1 chạm từ WebUI (cũng có thể chỉnh trực tiếp trên WebUI) |
+| `IOS_SHORTCUT_NAME` | `TingTing Forward` | Tên phím tắt được gọi bởi Auto-Config URL scheme (`shortcuts://run-shortcut`) |
 
 ### Kiểm tra sau khi triển khai
 
@@ -202,40 +204,60 @@ curl -X POST http://localhost:3000/webhook/raw \
 
 ---
 
-## 📱 Hướng dẫn cấu hình tự động chuyển tiếp SMS trên iOS
+## 📱 Hướng dẫn tự động chuyển tiếp thông báo ngân hàng trên iOS
 
-Bạn có thể tận dụng tính năng **Tự động hóa (Automation)** có sẵn trong ứng dụng **Phím tắt (Shortcuts)** của iPhone để tự động bắn SMS ngân hàng về TingTing mà không cần cài ứng dụng bên thứ ba hay jailbreak.
+Hiện nay hầu hết ngân hàng đều gửi biến động số dư qua **thông báo ứng dụng (App Push Notification / OTT)** thay vì SMS Banking. Từ **iOS 27+**, ứng dụng **Phím tắt (Shortcuts)** tích hợp sẵn điều kiện kích hoạt theo **Thông báo (Notification)**, cho phép iPhone tự động chuyển tiếp nội dung thông báo từ App ngân hàng về TingTing hoàn toàn trong nền mà không cần cài ứng dụng bên thứ ba hay jailbreak.
 
-### Các bước thiết lập trên iPhone (iOS 17+)
+### Cách nhanh nhất (Khuyên dùng): Cài nhanh từ WebUI trên iPhone (iCloud Link + Auto-Config)
 
-1. **Tạo Tự động hóa mới**
-   - Mở ứng dụng **Phím tắt (Shortcuts)** → chọn tab **Tự động hóa (Automation)** ở thanh dưới cùng.
-   - Nhấn dấu **`+`** (góc trên bên phải) để tạo mới.
-2. **Chọn điều kiện nhận Tin nhắn (Message)**
-   - Tìm và chọn mục **Tin nhắn (Message)**.
-   - Tại mục **Người gửi (Sender)**: chọn đầu số/tên ngân hàng (VD: `VietinBank`, `VCB`, `Techcombank`, `MBBank`, `ACB`...) **HOẶC** tại mục **Tin nhắn chứa (Message Contains)**: nhập từ khóa chung như `VND` (hoặc `SD`, `Giao dịch`) để bắt nhiều ngân hàng cùng lúc.
-   - Chọn **Chạy ngay lập tức (Run Immediately)** *(để iPhone tự gửi ngầm hoàn toàn không hỏi xác nhận)*.
-   - Tắt mục **Thông báo khi chạy (Notify When Run)** nếu muốn chạy im lặng.
-   - Nhấn **Tiếp (Next)** → chọn **Tự động hóa trống mới (New Blank Automation)**.
-3. **Thêm tác vụ gửi Webhook**
-   - Nhấn **Thêm tác vụ (Add Action)** → tìm và chọn **Lấy nội dung của URL (Get Contents of URL)**.
-   - Điền **URL**: `https://<domain-cua-ban>/webhook/raw`
-   - Nhấn vào mũi tên mở rộng (`>`) ngay dưới dòng URL để cấu hình chi tiết:
-     - **Phương thức (Method)**: chọn **`POST`**
-     - **Tiêu đề (Headers)** → bấm **Thêm tiêu đề mới (Add new header)**:
-       - Khóa (Key): `X-Api-Key`
-       - Văn bản (Text): `<API_KEY của bạn>`
-     - **Nội dung yêu cầu (Request Body)**: chọn **`JSON`** *(khuyên dùng vì iOS tự xử lý an toàn ký tự xuống dòng và dấu ngoặc kép)*:
-       - Bấm **Thêm trường mới (Add new field)** → chọn kiểu **Văn bản (Text)**:
-         - Khóa (Key): `raw`
-         - Văn bản (Text): chọn biến **Đầu vào phím tắt (Shortcut Input)** *(trên thanh gợi ý bàn phím; nếu iOS hỏi thuộc tính, chọn **Nội dung / Content**)*.
-4. **Lưu & Kiểm tra**
-   - Nhấn **Xong (Done)** để hoàn tất.
-   - Thử chuyển khoản một giao dịch nhỏ (VD: 10.000đ) để ngân hàng gửi SMS về máy, sau đó mở tab **Hook Events** trên TingTing WebUI để kiểm tra tin nhắn đã được ghi nhận.
+TingTing tích hợp sẵn bảng **Cài nhanh iOS Shortcut** ngay trong tab **Cài đặt & Bank** (`/web#ios-shortcut`) giúp bạn cài phím tắt dùng chung **`TingTing Forward`** và tự động nạp Webhook URL + `API_KEY` mà **không cần gõ tay**:
+
+1. **Mở TingTing WebUI trên Safari iPhone**:
+   - Truy cập `https://<domain-cua-ban>/web#ios-shortcut` trên iPhone *(hoặc mở `/web` trên máy tính → tab **Cài đặt & Bank** rồi dùng Camera iPhone quét mã QR hiện sẵn)* và đăng nhập quản trị.
+2. **Bước 1 — Bấm `📲 Cài đặt Shortcut`**:
+   - Nếu server đã gắn **iCloud Share Link** (`IOS_SHORTCUT_ICLOUD_URL` hoặc dán trực tiếp trong WebUI), Safari mở thẳng màn hình **Thêm phím tắt (Add Shortcut)** chỉ với 1 chạm.
+   - Nếu chưa gắn iCloud Link, bạn có thể bấm tải trực tiếp file [`TingTing-Forward.shortcut`](./shortcuts/TingTing-Forward.shortcut) đã được ký Apple sẵn *(mở trong app Tệp/Files trên iPhone để thêm vào Shortcuts)* — hoặc mở file đó trên Mac/iPhone → **Chia sẻ → Sao chép liên kết iCloud** rồi dán vào mục cấu hình iOS Shortcut trên WebUI để lần sau cài 1 chạm.
+3. **Bước 2 — Bấm `⚡ Tự động cấu hình Shortcut`**:
+   - WebUI tự gọi `shortcuts://run-shortcut` truyền Webhook URL + `API_KEY` vào **`TingTing Forward`**.
+   - Phím tắt tự lưu cấu hình vào `iCloud Drive/Shortcuts/tingting-config.txt` và hiện thông báo xác nhận *"TingTing đã cấu hình xong!"*.
+   - Bạn có thể bấm thêm **`🧪 Gửi thử 1 tin nhắn từ iPhone`** để kiểm tra ngay kết nối về tab **Hook Events**.
+4. **Bước 3 — Gắn vào Tự động hóa Thông báo (iOS 27+)**:
+   *(Do giới hạn của Apple, Tự động hóa cá nhân cần tạo trực tiếp trên iPhone 1 lần cho mỗi App ngân hàng.)*
+   - Mở **Phím tắt (Shortcuts)** → tab **Tự động hóa (Automation)** → nhấn **`+`**.
+   - Chọn **Thông báo (Notification)** *(When I receive a notification)* → chọn **App ngân hàng** (VD: *VietinBank iPay*, *VCB Digibank*, *Techcombank Mobile*, *MB Bank*, *ACB ONE*...).
+   - *(Khuyên dùng)* Thêm **Bộ lọc (Filter)** theo **Nội dung (Body)** hoặc **Tiêu đề (Title)** chứa từ khóa giao dịch (VD: `VND`, `Biến động`, `Giao dịch`, `Số dư`...) để tránh gửi thông báo quảng cáo.
+   - Chọn **Chạy ngay lập tức (Run Immediately)**, tắt **Thông báo khi chạy (Notify When Run)** → **Tiếp (Next)** → **Tự động hóa trống mới**.
+   - Thêm duy nhất 1 tác vụ: **Chạy phím tắt (Run Shortcut)** → chọn **`TingTing Forward`** → mở rộng mũi tên (`>`) chọn **Đầu vào (Input)** = **Thông báo → Nội dung (Body)** → nhấn **Xong (Done)**.
 
 > [!TIP]
-> - **Nhiều ngân hàng**: Bạn có thể tạo riêng từng Automation theo từng **Người gửi (Sender)** ngân hàng để tránh gửi nhầm tin nhắn rác chứa chữ `VND`.
-> - **Trường hợp nhận biến động qua App (OTT Notification) thay vì SMS**: Hiện iOS không cho phép Shortcuts đọc nội dung thông báo đẩy (Push Notification) từ ứng dụng khác. Nếu ngân hàng của bạn chỉ gửi thông báo qua App hoặc Email, bạn có thể dùng **Email Forwarding / Shortcuts Trigger theo Email**, hoặc dùng điện thoại Android (kết hợp app *SMS Forwarder*, *MacroDroid*, *Tasker*) gửi về đúng endpoint `POST /webhook/raw`.
+> **Tự build & ký lại file Shortcut (trên macOS):** Mã nguồn tạo file `.shortcut` nằm tại [shortcuts/build-shortcut.mjs](./shortcuts/build-shortcut.mjs). Bạn có thể chạy `node shortcuts/build-shortcut.mjs` trên macOS để sinh lại và ký số (`shortcuts sign --mode anyone`) file `TingTing-Forward.shortcut` bất cứ lúc nào.
+
+### Cách thủ công (không dùng Shortcut mẫu): Tự tạo Automation trực tiếp trên iOS 27+
+
+Nếu bạn muốn tự cấu hình trực tiếp từng bước trong Automation mà không cài `TingTing Forward`:
+
+1. **Tạo Tự động hóa mới**
+   - Mở ứng dụng **Phím tắt (Shortcuts)** → tab **Tự động hóa (Automation)** → nhấn **`+`** → chọn **Thông báo (Notification)**.
+   - Chọn **Ứng dụng (App)** ngân hàng, thiết lập **Bộ lọc (Filter)** (VD: `VND`), chọn **Chạy ngay lập tức (Run Immediately)** → **Tiếp (Next)** → **Tự động hóa trống mới**.
+2. **Thêm tác vụ gửi Webhook**
+   - Nhấn **Thêm tác vụ (Add Action)** → chọn **Lấy nội dung của URL (Get Contents of URL)**.
+   - **URL**: `https://<domain-cua-ban>/webhook/raw`
+   - Mở rộng (`>`):
+     - **Phương thức (Method)**: **`POST`**
+     - **Tiêu đề (Headers)**: `X-Api-Key` = `<API_KEY của bạn>`
+     - **Nội dung yêu cầu (Request Body)**: **`JSON`** → thêm trường kiểu **Văn bản (Text)**:
+       - Khóa (Key): `raw`
+       - Văn bản (Text): chọn **Đầu vào phím tắt (Shortcut Input)** / **Thông báo (Notification)** → thuộc tính **Nội dung (Body)** *(hoặc ghép `Title` + xuống dòng + `Body` nếu cần)*.
+3. **Lưu & Kiểm tra**
+   - Nhấn **Xong (Done)**, đảm bảo App ngân hàng đã bật **Cho phép thông báo (Allow Notifications)**, sau đó thử chuyển khoản nhỏ (VD: 10.000đ) và kiểm tra tab **Hook Events**.
+
+### Cách phụ (Tùy chọn): Chuyển tiếp từ SMS (iOS 17+), Email hoặc Android
+
+SMS Banking hiện ít được dùng do phát sinh phí hàng tháng, nhưng vẫn có thể dùng làm nguồn thay thế nếu bạn chưa lên iOS 27 hoặc ngân hàng hỗ trợ SMS/Email:
+
+- **SMS trên iOS 17+**: Vào **Phím tắt → Tự động hóa → `+` → Tin nhắn (Message)**, chọn **Người gửi (Sender)** là đầu số/tên ngân hàng (VD: `VietinBank`, `VCB`, `MBBank`...) hoặc **Tin nhắn chứa (Message Contains)** là `VND`, chọn **Chạy ngay lập tức (Run Immediately)**, rồi thêm tác vụ **Lấy nội dung của URL (Get Contents of URL)** tương tự trên với trường `raw` lấy từ **Đầu vào phím tắt (Shortcut Input → Nội dung / Content)**.
+- **Email trên iOS 17+**: Nếu ngân hàng gửi biến động số dư qua email, dùng trigger **Email** theo địa chỉ người gửi của ngân hàng và forward nội dung về `POST /webhook/raw`.
+- **Android**: Dùng các ứng dụng đọc thông báo hệ thống (như *MacroDroid*, *Tasker*, *Notification Forwarder*) để tự động gửi nội dung thông báo App ngân hàng (hoặc SMS) qua `POST /webhook/raw`.
 
 ---
 

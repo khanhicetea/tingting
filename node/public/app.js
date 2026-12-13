@@ -44,7 +44,14 @@ const SAMPLE_VIETINBANK_CONFIG = {
 const state = {
   authenticated: false,
   activeTab: 'stats',
-  settings: { normalize_amount_integer: true, default_timezone: '+07:00', default_currency: 'VND' },
+  settings: {
+    normalize_amount_integer: true,
+    default_timezone: '+07:00',
+    default_currency: 'VND',
+    ios_shortcut_icloud_url: '',
+    ios_shortcut_name: 'TingTing Forward',
+  },
+  iosShortcut: { info: null, baseUrl: '' },
   banks: [],
   vietqrBanks: [],
   stats: { preset: 'this_month', from: '', to: '', bank_code: '' },
@@ -187,7 +194,11 @@ async function handleCopyCommand(button, target) {
     ok = legacyCopy(text);
   }
   reportCopyStatus(button, ok);
-  showToast(ok ? 'Đã copy tài liệu llms.txt vào clipboard!' : 'Không thể copy vào clipboard.', ok ? 'success' : 'error');
+  const msg =
+    target.id === 'llms-doc-code'
+      ? 'Đã copy tài liệu llms.txt vào clipboard!'
+      : 'Đã copy vào clipboard!';
+  showToast(ok ? msg : 'Không thể copy vào clipboard.', ok ? 'success' : 'error');
 }
 
 function setupCopyCommands() {
@@ -833,6 +844,180 @@ async function handleEventPrompt(eventId, copyImmediately) {
 }
 
 // ---- TAB 4: SETTINGS & BANKS ----
+function isAppleMobileDevice() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function updateIosBaseUrlWarning() {
+  const input = $('#ios-shortcut-base-url');
+  const warn = $('#ios-baseurl-warning');
+  if (!input || !warn) return;
+  const val = input.value.trim();
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(val);
+  warn.classList.toggle('hidden', !isLocal);
+}
+
+function renderIosShortcutCard(info) {
+  if (!info) return;
+  const isAppleMobile = isAppleMobileDevice();
+  const deviceBadge = $('#ios-device-badge');
+  if (deviceBadge) {
+    deviceBadge.textContent = isAppleMobile
+      ? '✓ Đang mở trên iPhone/iPad'
+      : 'Mở trên iPhone để cài 1 chạm';
+    deviceBadge.className = isAppleMobile
+      ? 'badge badge-success badge-xs font-medium'
+      : 'badge badge-primary badge-outline badge-xs font-medium';
+  }
+
+  const qrBox = $('#ios-desktop-qr-box');
+  if (qrBox) {
+    qrBox.classList.toggle('hidden', isAppleMobile);
+  }
+  const qrImg = $('#ios-setup-qr-img');
+  if (qrImg) {
+    if (info.setup_qr_code) {
+      qrImg.src = info.setup_qr_code;
+      qrImg.classList.remove('hidden');
+    } else {
+      qrImg.classList.add('hidden');
+    }
+  }
+  const setupPageEl = $('#ios-setup-page-url');
+  if (setupPageEl) {
+    setupPageEl.textContent = info.setup_page_url || '';
+  }
+
+  const keyStatus = $('#ios-apikey-status');
+  if (keyStatus) {
+    keyStatus.textContent = info.api_key_configured ? 'API_KEY sẵn sàng' : 'Chưa có API_KEY';
+    keyStatus.className = info.api_key_configured
+      ? 'badge badge-success badge-outline badge-xs font-medium'
+      : 'badge badge-error badge-xs font-medium';
+  }
+
+  const shortcutName = info.shortcut_name || 'TingTing Forward';
+  for (const sel of ['#ios-shortcut-name-inline', '#ios-step1-name', '#ios-copy-shortcut-name']) {
+    const el = $(sel);
+    if (el) el.textContent = shortcutName;
+  }
+
+  const nameInput = $('#ios-shortcut-name-input');
+  if (nameInput && document.activeElement !== nameInput) {
+    nameInput.value = shortcutName;
+  }
+  const icloudInput = $('#ios-shortcut-icloud-url');
+  if (icloudInput && document.activeElement !== icloudInput) {
+    icloudInput.value = info.icloud_url || '';
+  }
+
+  const baseUrlInput = $('#ios-shortcut-base-url');
+  if (baseUrlInput && !baseUrlInput.value.trim()) {
+    state.iosShortcut.baseUrl = info.recommended_base_url || window.location.origin;
+    baseUrlInput.value = state.iosShortcut.baseUrl;
+  }
+  updateIosBaseUrlWarning();
+
+  const installBtn = $('#btn-ios-install-primary');
+  const fallbackBtn = $('#btn-ios-download-fallback');
+  const modeBadge = $('#ios-install-mode-badge');
+  const step1Desc = $('#ios-step1-desc');
+  const configDetails = $('#ios-icloud-config-details');
+
+  if (info.icloud_url) {
+    if (modeBadge) {
+      modeBadge.textContent = 'iCloud Link · 1 chạm';
+      modeBadge.className = 'badge badge-success badge-outline badge-xs font-medium';
+    }
+    if (step1Desc) {
+      step1Desc.textContent =
+        'Bấm nút bên dưới trên Safari iPhone để mở thẳng màn hình Thêm phím tắt (Apple iCloud Link).';
+    }
+    if (installBtn) {
+      installBtn.href = info.icloud_url;
+      installBtn.target = '_blank';
+      installBtn.rel = 'noopener noreferrer';
+      installBtn.removeAttribute('download');
+      installBtn.textContent = '📲 Cài đặt Shortcut (iCloud Link)';
+    }
+    if (fallbackBtn) {
+      fallbackBtn.href = info.fallback_download_url || '/web/assets/TingTing-Forward.shortcut';
+      fallbackBtn.classList.toggle('hidden', !info.fallback_available);
+    }
+  } else {
+    if (modeBadge) {
+      modeBadge.textContent = 'File .shortcut đã ký';
+      modeBadge.className = 'badge badge-warning badge-outline badge-xs font-medium';
+    }
+    if (step1Desc) {
+      step1Desc.textContent =
+        'Chưa gắn iCloud Link — bạn có thể tải trực tiếp file .shortcut đã ký Apple bên dưới (chạm mở trong Tệp/Files), hoặc dán iCloud Share Link ở hộp cấu hình để cài 1 chạm trực tiếp từ Safari.';
+    }
+    if (installBtn) {
+      installBtn.href = info.fallback_download_url || '/web/assets/TingTing-Forward.shortcut';
+      installBtn.removeAttribute('target');
+      installBtn.removeAttribute('rel');
+      installBtn.setAttribute('download', 'TingTing-Forward.shortcut');
+      installBtn.textContent = '📲 Tải TingTing-Forward.shortcut';
+    }
+    if (fallbackBtn) {
+      fallbackBtn.classList.add('hidden');
+    }
+    if (configDetails && !configDetails.dataset.userToggled) {
+      configDetails.open = true;
+    }
+  }
+
+  const autoBtn = $('#btn-ios-autoconfig');
+  const testBtn = $('#btn-ios-test-run');
+  if (autoBtn) autoBtn.disabled = !info.api_key_configured;
+  if (testBtn) testBtn.disabled = !info.api_key_configured;
+}
+
+async function loadIosShortcutInfo(explicitBaseUrl = '') {
+  try {
+    const base = (explicitBaseUrl || state.iosShortcut.baseUrl || window.location.origin || '').trim();
+    const params = new URLSearchParams();
+    if (base) params.set('base_url', base);
+    const data = await apiFetch(`/api/ios-shortcut/info?${params.toString()}`);
+    state.iosShortcut.info = data;
+    renderIosShortcutCard(data);
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message, 'error');
+  }
+}
+
+async function triggerIosShortcutUrl(mode = 'autoconfig') {
+  const baseUrl = ($('#ios-shortcut-base-url')?.value || window.location.origin || '').trim();
+  const shortcutName =
+    ($('#ios-shortcut-name-input')?.value || state.settings.ios_shortcut_name || 'TingTing Forward').trim();
+  if (!baseUrl) {
+    showToast('Vui lòng nhập Base URL trước.', 'warning');
+    return;
+  }
+  try {
+    const data = await apiFetch('/api/ios-shortcut/autoconfig', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        base_url: baseUrl,
+        shortcut_name: shortcutName,
+      }),
+    });
+    const targetUrl = mode === 'test' ? data.test_run_url : data.autoconfig_url;
+    showToast(
+      mode === 'test'
+        ? `Đang mở "${data.shortcut_name}" để gửi thử 1 tin nhắn về Hook Events...`
+        : `Đang mở "${data.shortcut_name}" để tự động lưu Webhook URL & API_KEY...`,
+      'info',
+    );
+    window.location.href = targetUrl;
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
 function renderWebhookSnippet() {
   const origin = window.location.origin;
   $('#webhook-curl-snippet').textContent = `# Cách 1: Header X-Api-Key
@@ -881,6 +1066,7 @@ async function loadSettingsAndBanks() {
     $('#setting-tz').value = state.settings.default_timezone || '+07:00';
     $('#setting-currency').value = state.settings.default_currency || 'VND';
     renderWebhookSnippet();
+    loadIosShortcutInfo();
 
     $('#banks-count-label').textContent = `${state.banks.length} bank`;
     const tbody = $('#banks-table-body');
@@ -1595,6 +1781,7 @@ function wireEvents() {
       showAppShell();
       showToast('Đăng nhập thành công!', 'success');
       await refreshAll();
+      handleHashNavigation();
     } catch (err) {
       errEl.textContent = err.message || 'Lỗi kết nối máy chủ.';
       errEl.classList.remove('hidden');
@@ -2094,6 +2281,53 @@ function wireEvents() {
     copyText($('#webhook-curl-snippet').textContent, 'Đã copy cURL snippet!');
   });
 
+  // iOS Shortcut Quick Setup actions
+  let iosQrTimer = null;
+  $('#ios-shortcut-base-url')?.addEventListener('input', (e) => {
+    state.iosShortcut.baseUrl = e.target.value.trim();
+    updateIosBaseUrlWarning();
+    clearTimeout(iosQrTimer);
+    iosQrTimer = setTimeout(() => {
+      if (/^https?:\/\/.+/i.test(state.iosShortcut.baseUrl)) {
+        loadIosShortcutInfo(state.iosShortcut.baseUrl);
+      }
+    }, 400);
+  });
+
+  $('#ios-icloud-config-details')?.addEventListener('toggle', (e) => {
+    e.currentTarget.dataset.userToggled = '1';
+  });
+
+  $('#btn-ios-autoconfig')?.addEventListener('click', () => triggerIosShortcutUrl('autoconfig'));
+  $('#btn-ios-test-run')?.addEventListener('click', () => triggerIosShortcutUrl('test'));
+
+  $('#btn-save-ios-shortcut-settings')?.addEventListener('click', async () => {
+    const icloudUrl = ($('#ios-shortcut-icloud-url')?.value || '').trim();
+    const shortcutName = ($('#ios-shortcut-name-input')?.value || '').trim() || 'TingTing Forward';
+    try {
+      const res = await apiFetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ios_shortcut_icloud_url: icloudUrl,
+          ios_shortcut_name: shortcutName,
+        }),
+      });
+      state.settings = res.settings;
+      if (icloudUrl && $('#ios-icloud-config-details')) {
+        $('#ios-icloud-config-details').open = false;
+      }
+      await loadIosShortcutInfo();
+      showToast('Đã lưu cấu hình iOS Shortcut!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    if (state.authenticated) handleHashNavigation();
+  });
+
   // LLMs / API Integration Guide tab
   $('#llms-mode-presets').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-llms-mode]');
@@ -2119,6 +2353,15 @@ function wireEvents() {
   $('#btn-download-llms').addEventListener('click', downloadLlmsDoc);
 }
 
+function handleHashNavigation() {
+  if (window.location.hash === '#ios-shortcut') {
+    switchTab('settings');
+    requestAnimationFrame(() => {
+      $('#ios-shortcut-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+}
+
 async function init() {
   initTheme();
   setupDialogLightDismissFallback();
@@ -2131,6 +2374,7 @@ async function init() {
     await apiFetch('/api/auth/check');
     showAppShell();
     await refreshAll();
+    handleHashNavigation();
   } catch {
     // Login screen already displayed
   }

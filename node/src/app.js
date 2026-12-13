@@ -11,7 +11,7 @@ import {
 } from './auth.js';
 import { parseRawText, parseWithBank, validateBankConfig } from './parser.js';
 import { buildAiParserPrompt } from './prompt.js';
-import { generatePaymentQr, VIETQR_BANKS } from './qr.js';
+import { generatePaymentQr, generateQrDataUrl, VIETQR_BANKS } from './qr.js';
 import {
   computeDateRange,
   extractJsonFromText,
@@ -37,7 +37,7 @@ function sendJson(res, status, payload, extraHeaders = {}) {
 const vendorAssetCache = new Map();
 
 function sendFile(req, res, filePath, contentType, options = {}) {
-  const { immutable = false } = options;
+  const { immutable = false, extraHeaders = {} } = options;
   try {
     let entry;
     if (immutable && vendorAssetCache.has(filePath)) {
@@ -74,6 +74,7 @@ function sendFile(req, res, filePath, contentType, options = {}) {
       'Content-Length': body.length,
       'Cache-Control': cacheControl,
       ETag: entry.etag,
+      ...extraHeaders,
     };
     if (immutable) {
       headers.Vary = 'Accept-Encoding';
@@ -140,6 +141,56 @@ function getClientIp(req) {
     return forwarded.split(',')[0].trim();
   }
   return req.socket?.remoteAddress || null;
+}
+
+function resolvePublicBaseUrl(req, explicitBaseUrl = '') {
+  const raw = String(explicitBaseUrl || '').trim();
+  if (raw) {
+    let parsed;
+    try {
+      parsed = new URL(raw);
+    } catch {
+      throw Object.assign(new Error('Base URL không hợp lệ (cần dạng https://domain.com).'), {
+        status: 400,
+      });
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      throw Object.assign(new Error('Base URL chỉ hỗ trợ http:// hoặc https://.'), {
+        status: 400,
+      });
+    }
+    return parsed.origin + parsed.pathname.replace(/\/+$/, '');
+  }
+
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const proto = forwardedProto === 'https' || req.socket?.encrypted ? 'https' : 'http';
+  const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+    .split(',')[0]
+    .trim();
+  const host = forwardedHost || req.headers.host || 'localhost';
+  return `${proto}://${host}`;
+}
+
+function validateIcloudShortcutUrl(rawUrl) {
+  const cleaned = String(rawUrl ?? '').trim();
+  if (!cleaned) return '';
+  let parsed;
+  try {
+    parsed = new URL(cleaned);
+  } catch {
+    throw Object.assign(new Error('iCloud Shortcut Link phải là URL https:// hợp lệ.'), {
+      status: 400,
+    });
+  }
+  if (parsed.protocol !== 'https:') {
+    throw Object.assign(new Error('iCloud Shortcut Link phải bắt đầu bằng https://.'), {
+      status: 400,
+    });
+  }
+  return parsed.toString();
 }
 
 function evaluateAndPersistEvent(db, event) {
@@ -536,6 +587,20 @@ export function createApp({ db, config }) {
         );
       }
 
+      if (method === 'GET' && pathname === '/web/assets/TingTing-Forward.shortcut') {
+        return sendFile(
+          req,
+          res,
+          path.join(publicDir, 'assets', 'TingTing-Forward.shortcut'),
+          'application/x-shortcut',
+          {
+            extraHeaders: {
+              'Content-Disposition': 'attachment; filename="TingTing-Forward.shortcut"',
+            },
+          },
+        );
+      }
+
       // Admin Auth Login / Logout (public)
       if (method === 'POST' && pathname === '/api/auth/login') {
         const bodyText = await readBody(req, config.maxBodyBytes);
@@ -605,8 +670,74 @@ export function createApp({ db, config }) {
       if (method === 'PUT' && pathname === '/api/settings') {
         const bodyText = await readBody(req, config.maxBodyBytes);
         const payload = JSON.parse(bodyText || '{}');
+        if (payload.ios_shortcut_icloud_url !== undefined) {
+          payload.ios_shortcut_icloud_url = validateIcloudShortcutUrl(payload.ios_shortcut_icloud_url);
+        }
         const settings = db.updateSettings(payload);
         return sendJson(res, 200, { ok: true, settings });
+      }
+
+      // ---- iOS Shortcut Quick Setup (Admin Auth) ----
+      if (method === 'GET' && pathname === '/api/ios-shortcut/info') {
+        const settings = db.getSettings();
+        const baseUrl = resolvePublicBaseUrl(req, url.searchParams.get('base_url') || '');
+        const shortcutName = settings.ios_shortcut_name || 'TingTing Forward';
+        const fallbackFile = path.join(publicDir, 'assets', 'TingTing-Forward.shortcut');
+        const fallbackAvailable = fs.existsSync(fallbackFile);
+        const setupPageUrl = `${baseUrl}/web#ios-shortcut`;
+        let setupQrCode = null;
+        try {
+          setupQrCode = generateQrDataUrl(setupPageUrl, { scale: 5, margin: 3 });
+        } catch {
+          setupQrCode = null;
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          shortcut_name: shortcutName,
+          icloud_url: settings.ios_shortcut_icloud_url || '',
+          fallback_download_url: '/web/assets/TingTing-Forward.shortcut',
+          fallback_available: fallbackAvailable,
+          api_key_configured: Boolean(config.apiKey),
+          recommended_base_url: baseUrl,
+          webhook_url: `${baseUrl}/webhook/raw`,
+          setup_page_url: setupPageUrl,
+          setup_qr_code: setupQrCode,
+        });
+      }
+
+      if (method === 'POST' && pathname === '/api/ios-shortcut/autoconfig') {
+        if (!config.apiKey) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'API_KEY chưa được cấu hình trên server. Hãy thiết lập biến môi trường API_KEY trước.',
+          });
+        }
+        const bodyText = await readBody(req, config.maxBodyBytes);
+        const payload = JSON.parse(bodyText || '{}');
+        const settings = db.getSettings();
+        const baseUrl = resolvePublicBaseUrl(req, payload.base_url || '');
+        const shortcutName =
+          String(payload.shortcut_name || settings.ios_shortcut_name || 'TingTing Forward').trim() ||
+          'TingTing Forward';
+        const webhookUrl = `${baseUrl}/webhook/raw`;
+        const setupPayload = {
+          tingting_setup: true,
+          url: webhookUrl,
+          api_key: config.apiKey,
+        };
+        const autoconfigUrl = `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName)}&input=text&text=${encodeURIComponent(JSON.stringify(setupPayload))}`;
+        const testSample =
+          String(payload.test_sample || '').trim() ||
+          'TingTing iOS Shortcut Test - Kết nối thành công từ iPhone!';
+        const testRunUrl = `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName)}&input=text&text=${encodeURIComponent(testSample)}`;
+
+        return sendJson(res, 200, {
+          ok: true,
+          shortcut_name: shortcutName,
+          webhook_url: webhookUrl,
+          autoconfig_url: autoconfigUrl,
+          test_run_url: testRunUrl,
+        });
       }
 
       // ---- Transactions ----

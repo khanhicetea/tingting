@@ -649,6 +649,11 @@ export function encodeQrMatrixToPngBase64(matrix, { scale = 6, margin = 4 } = {}
   return `data:image/png;base64,${png.toString('base64')}`;
 }
 
+export function generateQrDataUrl(text, { scale = 5, margin = 3 } = {}) {
+  const matrix = generateQrMatrix(String(text || ''));
+  return encodeQrMatrixToPngBase64(matrix, { scale, margin });
+}
+
 export function generatePaymentQr({ bank, amount, code }) {
   const bankBin = bank ? resolveBankBin(bank.bank_code, bank.bank_name, bank.bank_bin) : null;
   const accountNumber = bank?.account_number ? String(bank.account_number).trim() : '';

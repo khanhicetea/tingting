@@ -50,6 +50,12 @@ export function loadConfig(overrides = {}) {
     dbPath,
     defaultTimezone: env.DEFAULT_TIMEZONE || '+07:00',
     defaultCurrency: env.DEFAULT_CURRENCY || 'VND',
+    iosShortcutIcloudUrl:
+      typeof env.IOS_SHORTCUT_ICLOUD_URL === 'string' ? env.IOS_SHORTCUT_ICLOUD_URL.trim() : '',
+    iosShortcutName:
+      typeof env.IOS_SHORTCUT_NAME === 'string' && env.IOS_SHORTCUT_NAME.trim()
+        ? env.IOS_SHORTCUT_NAME.trim()
+        : 'TingTing Forward',
     maxBodyBytes: Number.parseInt(env.MAX_BODY_BYTES || String(1024 * 1024), 10) || 1024 * 1024,
     packageRoot: PACKAGE_ROOT,
   };
