@@ -1,6 +1,6 @@
 {
   "name": "tingting-cloudflare",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "TingTing personal bank transaction manager (Cloudflare Workers + D1 port)",
   "private": true,
   "type": "module",

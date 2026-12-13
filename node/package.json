@@ -1,6 +1,6 @@
 {
   "name": "tingting-node",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "TingTing personal bank transaction manager (Node.js + SQLite port)",
   "type": "module",
   "engines": {

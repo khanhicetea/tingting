@@ -20,7 +20,7 @@ import {
   slugifyBankCode,
 } from './utils.js';
 
-export const TINGTING_VERSION = '1.0.3';
+export const TINGTING_VERSION = '1.0.4';
 
 export function jsonResponse(status, payload, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
