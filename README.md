@@ -194,7 +194,7 @@ npm test
 | `DEFAULT_TIMEZONE` | `+07:00` | Múi giờ mặc định để phân tích thời gian & gom nhóm thống kê |
 | `DEFAULT_CURRENCY` | `VND` | Đơn vị tiền tệ mặc định khi tin nhắn không ghi rõ |
 | `IOS_SHORTCUT_ICLOUD_URL` | *(tùy chọn)* | Liên kết iCloud Share (`https://www.icloud.com/shortcuts/...`) để cài nhanh Shortcut 1 chạm từ WebUI (cũng có thể chỉnh trực tiếp trên WebUI) |
-| `IOS_SHORTCUT_NAME` | `TingTing Forward` | Tên phím tắt được gọi bởi Auto-Config URL scheme (`shortcuts://run-shortcut`) |
+| `IOS_SHORTCUT_NAME` | `TingTing-Forward` | Tên phím tắt được gọi bởi Auto-Config URL scheme (`shortcuts://run-shortcut`) |
 
 ### Kiểm tra sau khi triển khai
 
@@ -218,7 +218,7 @@ Hiện nay hầu hết ngân hàng đều gửi biến động số dư qua **th
 
 ### Cách nhanh nhất (Khuyên dùng): Cài nhanh từ WebUI trên iPhone (iCloud Link + Auto-Config)
 
-TingTing tích hợp sẵn bảng **Cài nhanh iOS Shortcut** ngay trong tab **Cài đặt & Bank** (`/web#ios-shortcut`) giúp bạn cài phím tắt dùng chung **`TingTing Forward`** và tự động nạp Webhook URL + `API_KEY` mà **không cần gõ tay**:
+TingTing tích hợp sẵn bảng **Cài nhanh iOS Shortcut** ngay trong tab **Cài đặt & Bank** (`/web#ios-shortcut`) giúp bạn cài phím tắt dùng chung **`TingTing-Forward`** và tự động nạp Webhook URL + `API_KEY` mà **không cần gõ tay**:
 
 1. **Mở TingTing WebUI trên Safari iPhone**:
    - Truy cập `https://<domain-cua-ban>/web#ios-shortcut` trên iPhone *(hoặc mở `/web` trên máy tính → tab **Cài đặt & Bank** rồi dùng Camera iPhone quét mã QR hiện sẵn)* và đăng nhập quản trị.
@@ -226,7 +226,7 @@ TingTing tích hợp sẵn bảng **Cài nhanh iOS Shortcut** ngay trong tab **C
    - Nếu server đã gắn **iCloud Share Link** (`IOS_SHORTCUT_ICLOUD_URL` hoặc dán trực tiếp trong WebUI), Safari mở thẳng màn hình **Thêm phím tắt (Add Shortcut)** chỉ với 1 chạm.
    - Nếu chưa gắn iCloud Link, bạn có thể bấm tải trực tiếp file [`TingTing-Forward.shortcut`](./shortcuts/TingTing-Forward.shortcut) đã được ký Apple sẵn *(mở trong app Tệp/Files trên iPhone để thêm vào Shortcuts)* — hoặc mở file đó trên Mac/iPhone → **Chia sẻ → Sao chép liên kết iCloud** rồi dán vào mục cấu hình iOS Shortcut trên WebUI để lần sau cài 1 chạm.
 3. **Bước 2 — Bấm `⚡ Tự động cấu hình Shortcut`**:
-   - WebUI tự gọi `shortcuts://run-shortcut` truyền Webhook URL + `API_KEY` vào **`TingTing Forward`**.
+   - WebUI tự gọi `shortcuts://run-shortcut` truyền Webhook URL + `API_KEY` vào **`TingTing-Forward`**.
    - Phím tắt tự lưu cấu hình vào `iCloud Drive/Shortcuts/tingting-config.txt` và hiện thông báo xác nhận *"TingTing đã cấu hình xong!"*.
    - Bạn có thể bấm thêm **`🧪 Gửi thử 1 tin nhắn từ iPhone`** để kiểm tra ngay kết nối về tab **Hook Events**.
 4. **Bước 3 — Gắn vào Tự động hóa Thông báo (iOS 27+)**:
@@ -235,14 +235,14 @@ TingTing tích hợp sẵn bảng **Cài nhanh iOS Shortcut** ngay trong tab **C
    - Chọn **Thông báo (Notification)** *(When I receive a notification)* → chọn **App ngân hàng** (VD: *VietinBank iPay*, *VCB Digibank*, *Techcombank Mobile*, *MB Bank*, *ACB ONE*...).
    - *(Khuyên dùng)* Thêm **Bộ lọc (Filter)** theo **Nội dung (Body)** hoặc **Tiêu đề (Title)** chứa từ khóa giao dịch (VD: `VND`, `Biến động`, `Giao dịch`, `Số dư`...) để tránh gửi thông báo quảng cáo.
    - Chọn **Chạy ngay lập tức (Run Immediately)**, tắt **Thông báo khi chạy (Notify When Run)** → **Tiếp (Next)** → **Tự động hóa trống mới**.
-   - Thêm duy nhất 1 tác vụ: **Chạy phím tắt (Run Shortcut)** → chọn **`TingTing Forward`** → mở rộng mũi tên (`>`) chọn **Đầu vào (Input)** = **Thông báo → Nội dung (Body)** → nhấn **Xong (Done)**.
+   - Thêm duy nhất 1 tác vụ: **Chạy phím tắt (Run Shortcut)** → chọn **`TingTing-Forward`** → mở rộng mũi tên (`>`) chọn **Đầu vào (Input)** = **Thông báo → Nội dung (Body)** → nhấn **Xong (Done)**.
 
 > [!TIP]
 > **Tự build & ký lại file Shortcut (trên macOS):** Mã nguồn tạo file `.shortcut` nằm tại [shortcuts/build-shortcut.mjs](./shortcuts/build-shortcut.mjs). Bạn có thể chạy `node shortcuts/build-shortcut.mjs` trên macOS để sinh lại và ký số (`shortcuts sign --mode anyone`) file `TingTing-Forward.shortcut` bất cứ lúc nào.
 
 ### Cách thủ công (không dùng Shortcut mẫu): Tự tạo Automation trực tiếp trên iOS 27+
 
-Nếu bạn muốn tự cấu hình trực tiếp từng bước trong Automation mà không cài `TingTing Forward`:
+Nếu bạn muốn tự cấu hình trực tiếp từng bước trong Automation mà không cài `TingTing-Forward`:
 
 1. **Tạo Tự động hóa mới**
    - Mở ứng dụng **Phím tắt (Shortcuts)** → tab **Tự động hóa (Automation)** → nhấn **`+`** → chọn **Thông báo (Notification)**.

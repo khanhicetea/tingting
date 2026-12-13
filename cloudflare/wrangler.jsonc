@@ -14,7 +14,7 @@
   "vars": {
     "DEFAULT_TIMEZONE": "+07:00",
     "DEFAULT_CURRENCY": "VND",
-    "IOS_SHORTCUT_NAME": "TingTing Forward",
+    "IOS_SHORTCUT_NAME": "TingTing-Forward",
     "SESSION_TTL_SECONDS": "604800"
   },
   "d1_databases": [

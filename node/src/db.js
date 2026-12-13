@@ -116,7 +116,7 @@ export class TingTingDB {
       default_timezone: defaults.defaultTimezone || '+07:00',
       default_currency: defaults.defaultCurrency || 'VND',
       ios_shortcut_icloud_url: defaults.iosShortcutIcloudUrl || '',
-      ios_shortcut_name: defaults.iosShortcutName || 'TingTing Forward',
+      ios_shortcut_name: defaults.iosShortcutName || 'TingTing-Forward',
     });
   }
 
@@ -165,7 +165,7 @@ export class TingTingDB {
       default_timezone: map.default_timezone || '+07:00',
       default_currency: map.default_currency || 'VND',
       ios_shortcut_icloud_url: map.ios_shortcut_icloud_url || '',
-      ios_shortcut_name: map.ios_shortcut_name || 'TingTing Forward',
+      ios_shortcut_name: map.ios_shortcut_name || 'TingTing-Forward',
     };
   }
 
@@ -189,7 +189,7 @@ export class TingTingDB {
       if (key === 'normalize_amount_integer') {
         serialized = val ? 'true' : 'false';
       } else if (key === 'ios_shortcut_name') {
-        serialized = String(val || '').trim() || 'TingTing Forward';
+        serialized = String(val || '').trim() || 'TingTing-Forward';
       } else {
         serialized = String(val ?? '').trim();
       }

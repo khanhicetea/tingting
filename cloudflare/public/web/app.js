@@ -49,7 +49,7 @@ const state = {
     default_timezone: '+07:00',
     default_currency: 'VND',
     ios_shortcut_icloud_url: '',
-    ios_shortcut_name: 'TingTing Forward',
+    ios_shortcut_name: 'TingTing-Forward',
   },
   iosShortcut: { info: null, baseUrl: '' },
   banks: [],
@@ -897,7 +897,7 @@ function renderIosShortcutCard(info) {
       : 'badge badge-error badge-xs font-medium';
   }
 
-  const shortcutName = info.shortcut_name || 'TingTing Forward';
+  const shortcutName = info.shortcut_name || 'TingTing-Forward';
   for (const sel of ['#ios-shortcut-name-inline', '#ios-step1-name', '#ios-copy-shortcut-name']) {
     const el = $(sel);
     if (el) el.textContent = shortcutName;
@@ -991,7 +991,7 @@ async function loadIosShortcutInfo(explicitBaseUrl = '') {
 async function triggerIosShortcutUrl(mode = 'autoconfig') {
   const baseUrl = ($('#ios-shortcut-base-url')?.value || window.location.origin || '').trim();
   const shortcutName =
-    ($('#ios-shortcut-name-input')?.value || state.settings.ios_shortcut_name || 'TingTing Forward').trim();
+    ($('#ios-shortcut-name-input')?.value || state.settings.ios_shortcut_name || 'TingTing-Forward').trim();
   if (!baseUrl) {
     showToast('Vui lòng nhập Base URL trước.', 'warning');
     return;
@@ -2303,7 +2303,7 @@ function wireEvents() {
 
   $('#btn-save-ios-shortcut-settings')?.addEventListener('click', async () => {
     const icloudUrl = ($('#ios-shortcut-icloud-url')?.value || '').trim();
-    const shortcutName = ($('#ios-shortcut-name-input')?.value || '').trim() || 'TingTing Forward';
+    const shortcutName = ($('#ios-shortcut-name-input')?.value || '').trim() || 'TingTing-Forward';
     try {
       const res = await apiFetch('/api/settings', {
         method: 'PUT',

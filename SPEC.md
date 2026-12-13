@@ -151,7 +151,7 @@ Key-value global settings table.
 | `default_timezone` | `"+07:00"` | Default timezone offset for date parsing & statistics bucketing |
 | `default_currency` | `"VND"` | Fallback currency if not captured by regex |
 | `ios_shortcut_icloud_url` | `""` | Optional official iCloud Share Link (`https://www.icloud.com/shortcuts/...`) for 1-tap iPhone shortcut installation |
-| `ios_shortcut_name` | `"TingTing Forward"` | Shortcut name invoked by the `shortcuts://run-shortcut` auto-configuration URL scheme |
+| `ios_shortcut_name` | `"TingTing-Forward"` | Shortcut name invoked by the `shortcuts://run-shortcut` auto-configuration URL scheme (matches `TingTing-Forward.shortcut` filename when imported on iOS) |
 
 ### 4.5 `awaiting_transactions`
 Stores pre-created expected incoming transfer orders with an active time window, VietQR generation, and automatic outgoing webhook notification upon matching an incoming transaction.

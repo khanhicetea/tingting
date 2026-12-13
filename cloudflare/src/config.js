@@ -12,7 +12,7 @@ export function loadConfig(env = {}) {
     iosShortcutName:
       typeof env.IOS_SHORTCUT_NAME === 'string' && env.IOS_SHORTCUT_NAME.trim()
         ? env.IOS_SHORTCUT_NAME.trim()
-        : 'TingTing Forward',
+        : 'TingTing-Forward',
     maxBodyBytes: Number.parseInt(env.MAX_BODY_BYTES || String(1024 * 1024), 10) || 1024 * 1024,
   };
 }

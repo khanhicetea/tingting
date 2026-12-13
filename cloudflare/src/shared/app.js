@@ -629,7 +629,7 @@ export function createFetchApp({
       if (method === 'GET' && pathname === '/api/ios-shortcut/info') {
         const settings = await db.getSettings();
         const baseUrl = resolvePublicBaseUrl(request, url, url.searchParams.get('base_url') || '');
-        const shortcutName = settings.ios_shortcut_name || 'TingTing Forward';
+        const shortcutName = settings.ios_shortcut_name || 'TingTing-Forward';
         const fallbackAvailable = Boolean(await isFallbackShortcutAvailable());
         const setupPageUrl = `${baseUrl}/web#ios-shortcut`;
         let setupQrCode = null;
@@ -664,8 +664,8 @@ export function createFetchApp({
         const settings = await db.getSettings();
         const baseUrl = resolvePublicBaseUrl(request, url, payload.base_url || '');
         const shortcutName =
-          String(payload.shortcut_name || settings.ios_shortcut_name || 'TingTing Forward').trim() ||
-          'TingTing Forward';
+          String(payload.shortcut_name || settings.ios_shortcut_name || 'TingTing-Forward').trim() ||
+          'TingTing-Forward';
         const webhookUrl = `${baseUrl}/webhook/raw`;
         const setupPayload = {
           tingting_setup: true,

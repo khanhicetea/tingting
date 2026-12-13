@@ -678,7 +678,7 @@ describe('TingTing Cloudflare Workers + D1 Port E2E', () => {
     assert.ok(!infoText.includes(WEBHOOK_API_KEY));
     const info = JSON.parse(infoText);
     assert.equal(info.ok, true);
-    assert.equal(info.shortcut_name, 'TingTing Forward');
+    assert.equal(info.shortcut_name, 'TingTing-Forward');
     assert.equal(info.fallback_available, true);
     assert.equal(info.api_key_configured, true);
     assert.equal(info.webhook_url, 'https://tingting.example.com/webhook/raw');
@@ -699,7 +699,7 @@ describe('TingTing Cloudflare Workers + D1 Port E2E', () => {
       headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ios_shortcut_icloud_url: icloudLink,
-        ios_shortcut_name: 'TingTing Forward',
+        ios_shortcut_name: 'TingTing-Forward',
       }),
     }).then((r) => r.json());
     assert.equal(goodSettings.ok, true);
@@ -718,12 +718,12 @@ describe('TingTing Cloudflare Workers + D1 Port E2E', () => {
     assert.equal(autoData.webhook_url, 'https://tingting.example.com/webhook/raw');
     assert.ok(
       autoData.autoconfig_url.startsWith(
-        'shortcuts://run-shortcut?name=TingTing%20Forward&input=text&text=',
+        'shortcuts://run-shortcut?name=TingTing-Forward&input=text&text=',
       ),
     );
     assert.ok(
       autoData.test_run_url.startsWith(
-        'shortcuts://run-shortcut?name=TingTing%20Forward&input=text&text=',
+        'shortcuts://run-shortcut?name=TingTing-Forward&input=text&text=',
       ),
     );
 
