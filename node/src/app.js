@@ -552,7 +552,7 @@ export function createApp({ db, config }) {
         return sendJson(res, 200, {
           ok: true,
           runtime: 'node',
-          version: '1.0.2',
+          version: '1.0.3',
           webhook_auth_configured: Boolean(config.apiKey),
           admin_auth_configured: Boolean(config.adminPassword),
         });
