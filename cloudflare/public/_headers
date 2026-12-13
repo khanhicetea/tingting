@@ -1,0 +1,6 @@
+/web/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/web/assets/TingTing-Forward.shortcut
+  Content-Type: application/x-shortcut
+  Content-Disposition: attachment; filename="TingTing-Forward.shortcut"

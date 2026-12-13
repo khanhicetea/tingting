@@ -9,8 +9,9 @@ LABEL org.opencontainers.image.title="TingTing (Node.js)" \
 
 WORKDIR /app/node
 
-# Preserve ../../db/schema.sql relative to /app/node/src/db.js
+# Preserve ../../db/schema.sql and ../../shared/*.js relative to /app/node/src/
 COPY --chown=node:node db/schema.sql /app/db/schema.sql
+COPY --chown=node:node shared /app/shared
 COPY --chown=node:node node/package.json /app/node/package.json
 COPY --chown=node:node node/src /app/node/src
 COPY --chown=node:node node/public /app/node/public

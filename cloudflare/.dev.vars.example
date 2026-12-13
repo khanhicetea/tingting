@@ -1,0 +1,6 @@
+# Secrets for local development (`wrangler dev`) and Cloudflare 1-click deploy prompts.
+# Copy this file to `.dev.vars` for local development (never commit `.dev.vars`).
+
+API_KEY=change-me-webhook-api-key
+ADMIN_PASSWORD=change-me-admin-password
+SESSION_SECRET=change-me-random-session-secret

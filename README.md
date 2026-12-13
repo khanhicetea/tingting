@@ -100,7 +100,15 @@ sequenceDiagram
 > [!IMPORTANT]
 > Khi triển khai thực tế để nhận webhook từ iPhone/điện thoại, hãy đặt TingTing sau một **Reverse Proxy có HTTPS** (như **Cloudflare Tunnel**, **Caddy**, hoặc **Nginx + Let's Encrypt**) và luôn đổi `API_KEY` lẫn `ADMIN_PASSWORD` thành chuỗi ngẫu nhiên mạnh.
 
-### Cách 1: Chạy nhanh bằng Docker Image có sẵn (Khuyên dùng)
+### Cách 1: Triển khai 1 chạm lên Cloudflare Workers + D1 (Miễn phí, có sẵn HTTPS)
+
+Không cần thuê VPS hay cấu hình Reverse Proxy — bấm nút bên dưới để tự động tạo database **Cloudflare D1**, chạy migration và triển khai kèm WebUI trên hạ tầng Cloudflare (gói Free đã đủ cho nhu cầu cá nhân):
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/khanhicetea/tingting/tree/main/cloudflare)
+
+> Trong bước cấu hình trên Cloudflare Dashboard, hãy nhập `API_KEY` (dùng cho Webhook), `ADMIN_PASSWORD` (đăng nhập `/web`), và tùy chọn `SESSION_SECRET`. Xem thêm hướng dẫn chạy local / CLI tại [cloudflare/README.md](./cloudflare/README.md).
+
+### Cách 2: Chạy nhanh bằng Docker Image có sẵn (Self-hosted VPS)
 
 Ảnh Docker đa kiến trúc (`linux/amd64`, `linux/arm64`) được build tự động trên GitHub Container Registry:
 
@@ -144,7 +152,7 @@ Khởi chạy:
 docker compose up -d
 ```
 
-### Cách 2: Tự build Docker từ mã nguồn
+### Cách 3: Tự build Docker từ mã nguồn
 
 Build từ **thư mục gốc của repository** (bắt buộc để đóng gói kèm `db/schema.sql`):
 
@@ -154,7 +162,7 @@ cd tingting
 docker build -f node/Dockerfile -t tingting:latest .
 ```
 
-### Cách 3: Chạy trực tiếp với Node.js (`>= 22.5`)
+### Cách 4: Chạy trực tiếp với Node.js (`>= 22.5`)
 
 Không cần `npm install` vì không dùng bất kỳ package bên ngoài nào:
 
@@ -309,7 +317,7 @@ Nếu bạn muốn tích hợp TingTing vào website bán hàng cá nhân, bot T
 | [db/schema.sql](./db/schema.sql) | Lược đồ SQLite / Cloudflare D1 chuẩn duy nhất dùng chung |
 | [./node](./node) | **Phiên bản Node.js** (sẵn sàng chạy, 0 npm dependencies, Node `>= 22.5`) |
 | [./php](./php) | Phiên bản PHP (`>= 8.2`, PDO SQLite) *(đang lên kế hoạch)* |
-| [./cloudflare](./cloudflare) | Phiên bản Cloudflare Workers + D1 *(đang lên kế hoạch)* |
+| [./cloudflare](./cloudflare) | **Phiên bản Cloudflare Workers + D1** (sẵn sàng chạy, hỗ trợ 1-click Deploy) |
 
 ---
 

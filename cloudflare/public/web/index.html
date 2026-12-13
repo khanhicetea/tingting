@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="tingting-light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TingTing — Quản lý giao dịch ngân hàng cá nhân</title>
+  <link href="/web/vendor/daisyui.min.css" rel="stylesheet" type="text/css" />
+  <script src="/web/vendor/tailwindcss.min.js"></script>
+  <style>
+    /* Executive Fintech Palette — Slate & Deep Emerald-Teal (zero indigo/purple) */
+    [data-theme="tingting-light"] {
+      color-scheme: light;
+      --p: 50.8% 0.095 178;
+      --pc: 98.5% 0.005 180;
+      --s: 37.2% 0.028 256;
+      --sc: 98% 0.004 256;
+      --a: 55.5% 0.11 196;
+      --ac: 98.5% 0.004 196;
+      --n: 22% 0.024 256;
+      --nc: 96% 0.006 256;
+      --b1: 100% 0 0;
+      --b2: 97.5% 0.004 247;
+      --b3: 91.5% 0.008 247;
+      --bc: 20.8% 0.025 256;
+      --su: 56.5% 0.145 158;
+      --suc: 98.5% 0.005 158;
+      --er: 57.7% 0.195 22;
+      --erc: 98.5% 0.005 22;
+      --wa: 68.5% 0.155 68;
+      --wac: 20% 0.03 68;
+      --in: 56% 0.125 236;
+      --inc: 98.5% 0.005 236;
+      --rounded-box: 0.75rem;
+      --rounded-btn: 0.5rem;
+      --rounded-badge: 0.45rem;
+      --tab-radius: 0.5rem;
+    }
+
+    [data-theme="tingting-dark"] {
+      color-scheme: dark;
+      --p: 69.5% 0.115 176;
+      --pc: 16% 0.025 180;
+      --s: 38% 0.025 256;
+      --sc: 95% 0.006 256;
+      --a: 70% 0.11 196;
+      --ac: 15% 0.02 196;
+      --n: 24% 0.02 256;
+      --nc: 92% 0.008 256;
+      --b1: 19.5% 0.018 256;
+      --b2: 14.5% 0.018 256;
+      --b3: 27.5% 0.02 256;
+      --bc: 93.5% 0.008 256;
+      --su: 72% 0.145 160;
+      --suc: 16% 0.025 160;
+      --er: 68% 0.175 18;
+      --erc: 16% 0.025 18;
+      --wa: 78% 0.145 75;
+      --wac: 18% 0.03 75;
+      --in: 72% 0.125 232;
+      --inc: 16% 0.02 232;
+      --rounded-box: 0.75rem;
+      --rounded-btn: 0.5rem;
+      --rounded-badge: 0.45rem;
+      --tab-radius: 0.5rem;
+    }
+
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Modern Web Guidance: prevent page scroll chaining behind native modal dialogs */
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(65vh, 680px);
+    }
+
+    .table-wrapper thead th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: oklch(var(--b2));
+      font-weight: 600;
+      font-size: 0.74rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: oklch(var(--bc) / 0.65);
+    }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .mono-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.81rem;
+    }
+
+    .surface-card {
+      background: oklch(var(--b1));
+      border: 1px solid oklch(var(--b3));
+      border-radius: var(--rounded-box);
+      box-shadow: 0 1px 2px oklch(var(--bc) / 0.04);
+    }
+
+    .nav-pill-active {
+      background: oklch(var(--b1));
+      color: oklch(var(--p));
+      box-shadow: 0 1px 2px oklch(var(--bc) / 0.08);
+    }
+
+    /* Modern Web Guidance: Copy button with live-region feedback bubble */
+    .copy-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .copy-btn {
+      min-inline-size: 2rem;
+      min-block-size: 2rem;
+    }
+
+    .copy-btn .icon-check {
+      display: none;
+    }
+
+    .copy-btn[data-copied] .icon-copy {
+      display: none;
+    }
+
+    .copy-btn[data-copied] .icon-check {
+      display: inline-block;
+    }
+
+    .copy-tip {
+      position: absolute;
+      inset-block-end: calc(100% + 0.4rem);
+      inset-inline-end: 0;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.4rem;
+      background: oklch(var(--n));
+      color: oklch(var(--nc));
+      font-size: 0.72rem;
+      font-weight: 500;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(2px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .copy-btn[data-copied] + .copy-tip,
+    .copy-btn[data-failed] + .copy-tip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .copy-btn[data-failed] + .copy-tip {
+      background: oklch(var(--er));
+      color: oklch(var(--erc));
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .copy-tip {
+        transform: none;
+        transition: opacity 0.15s ease;
+      }
+    }
+
+    .llms-code-pre {
+      margin: 0;
+      padding: 1rem 1.15rem;
+      max-block-size: min(68vh, 720px);
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.62;
+      tab-size: 2;
+      white-space: pre;
+    }
+
+    /* Modern Web Guidance: touch-friendly targets & clean text wrapping for iPhone quick setup */
+    .ios-setup-heading {
+      text-wrap: balance;
+    }
+
+    .ios-setup-desc {
+      text-wrap: pretty;
+    }
+
+    .ios-setup-url {
+      overflow-wrap: anywhere;
+    }
+
+    @media (pointer: coarse) {
+      .ios-touch-btn {
+        min-block-size: 2.75rem;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-base-200 text-base-content">
+  <!-- AUTH LOADING STATE -->
+  <div id="auth-loading" class="min-h-screen flex items-center justify-center">
+    <span class="loading loading-spinner loading-md text-primary"></span>
+  </div>
+
+  <!-- ADMIN LOGIN SCREEN (shown when unauthenticated) -->
+  <section id="login-screen" class="min-h-screen hidden flex items-center justify-center p-4">
+    <div class="surface-card w-full max-w-sm p-6 md:p-7 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-primary text-primary-content flex items-center justify-center shadow-sm">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="6" width="18" height="13" rx="2.5"></rect>
+              <path d="M3 10.5h18"></path>
+              <path d="M7 15h3.5"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-bold text-lg leading-tight tracking-tight">TingTing</h1>
+            <p class="text-xs opacity-60">Personal Ledger Admin</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm btn-square js-theme-toggle" title="Đổi giao diện Sáng/Tối" aria-label="Đổi giao diện Sáng/Tối">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="border-t border-base-300 pt-4">
+        <p class="text-xs opacity-70 mb-3">Nhập <code class="px-1 py-0.5 rounded bg-base-200 font-mono">ADMIN_PASSWORD</code> để truy cập bảng điều khiển. Phiên đăng nhập được bảo vệ bằng <code class="px-1 py-0.5 rounded bg-base-200 font-mono">HttpOnly</code> cookie.</p>
+        <form id="form-login" class="space-y-3">
+          <div class="form-control">
+            <label class="label py-1" for="input-admin-password">
+              <span class="label-text text-xs font-medium">Mật khẩu quản trị</span>
+            </label>
+            <input
+              type="password"
+              id="input-admin-password"
+              class="input input-bordered w-full input-sm h-10"
+              placeholder="Nhập ADMIN_PASSWORD..."
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <p id="login-error-msg" class="text-error text-xs hidden"></p>
+          <button type="submit" id="btn-login-submit" class="btn btn-primary w-full btn-sm h-10 font-medium">
+            Đăng nhập
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN ADMIN APP SHELL (shown only after authenticated) -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <header class="bg-base-100 border-b border-base-300 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-3 lg:px-6 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-primary text-primary-content flex items-center justify-center shadow-sm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="6" width="18" height="13" rx="2.5"></rect>
+              <path d="M3 10.5h18"></path>
+              <path d="M7 15h3.5"></path>
+            </svg>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="font-bold text-base tracking-tight">TingTing</span>
+            <span class="hidden sm:inline text-[11px] font-medium px-1.5 py-0.5 rounded bg-base-200 opacity-70">/web</span>
+          </div>
+        </div>
+
+        <nav class="hidden md:flex items-center bg-base-200 p-1 rounded-lg border border-base-300/80 gap-0.5" aria-label="Điều hướng chính">
+          <button type="button" class="btn btn-ghost btn-xs h-8 px-3 font-medium nav-pill-active" data-tab="stats">Thống kê</button>
+          <button type="button" class="btn btn-ghost btn-xs h-8 px-3 font-medium opacity-75" data-tab="transactions">Giao dịch</button>
+          <button type="button" class="btn btn-ghost btn-xs h-8 px-3 font-medium opacity-75 gap-1.5" data-tab="awaiting">
+            Chờ CK
+            <span id="nav-awaiting-badge" class="badge badge-info badge-xs font-semibold hidden">0</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-xs h-8 px-3 font-medium opacity-75 gap-1.5" data-tab="events">
+            Hook Events
+            <span id="nav-unmatched-badge" class="badge badge-warning badge-xs font-semibold hidden">0</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-xs h-8 px-3 font-medium opacity-75" data-tab="settings">Cài đặt &amp; Bank</button>
+          <button type="button" class="btn btn-ghost btn-xs h-8 px-3 font-medium opacity-75 font-mono" data-tab="llms">LLMs / API</button>
+        </nav>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-refresh-all" class="btn btn-ghost btn-sm text-xs font-medium" title="Làm mới dữ liệu">
+            ↻ <span class="hidden sm:inline">Làm mới</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm btn-square js-theme-toggle" title="Đổi giao diện Sáng/Tối" aria-label="Đổi giao diện Sáng/Tối">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-logout" class="btn btn-outline btn-sm text-xs border-base-300 font-medium" title="Đăng xuất">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Nav -->
+      <div class="md:hidden border-t border-base-300 px-3 py-2 overflow-x-auto bg-base-100">
+        <div class="flex items-center bg-base-200 p-1 rounded-lg gap-1 w-max min-w-full">
+          <button type="button" class="btn btn-ghost btn-xs flex-1 nav-pill-active" data-tab="stats">Thống kê</button>
+          <button type="button" class="btn btn-ghost btn-xs flex-1 opacity-75" data-tab="transactions">Giao dịch</button>
+          <button type="button" class="btn btn-ghost btn-xs flex-1 opacity-75 gap-1" data-tab="awaiting">
+            Chờ CK
+            <span id="mobile-awaiting-badge" class="badge badge-info badge-xs hidden">0</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-xs flex-1 opacity-75 gap-1" data-tab="events">
+            Events
+            <span id="mobile-unmatched-badge" class="badge badge-warning badge-xs hidden">0</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-xs flex-1 opacity-75" data-tab="settings">Cài đặt</button>
+          <button type="button" class="btn btn-ghost btn-xs flex-1 opacity-75 font-mono" data-tab="llms">LLMs</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl w-full mx-auto p-3 md:p-6 space-y-5 flex-1">
+      <!-- TAB 1: STATS -->
+      <section id="tab-stats" class="space-y-5">
+        <div class="surface-card p-3.5 md:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap gap-1" id="stats-presets" role="group" aria-label="Khoảng thời gian thống kê">
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="today">Hôm nay</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="yesterday">Hôm qua</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="7d">7 ngày</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="30d">30 ngày</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-primary font-medium" data-preset="this_month">Tháng này</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="last_month">Tháng trước</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="this_year">Năm nay</button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-preset="all">Tất cả</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="date" id="stats-from" class="input input-bordered input-xs sm:input-sm" aria-label="Từ ngày" />
+              <span class="text-xs opacity-50">→</span>
+              <input type="date" id="stats-to" class="input input-bordered input-xs sm:input-sm" aria-label="Đến ngày" />
+              <select id="stats-bank" class="select select-bordered select-xs sm:select-sm" aria-label="Lọc ngân hàng">
+                <option value="">Tất cả ngân hàng</option>
+              </select>
+              <button type="button" id="btn-stats-apply" class="btn btn-xs sm:btn-sm btn-outline border-base-300">Lọc</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="surface-card p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium uppercase tracking-wider opacity-60">Tổng tiền vào</span>
+              <span class="w-6 h-6 rounded-md bg-success/15 text-success inline-flex items-center justify-center text-xs font-bold">↓</span>
+            </div>
+            <div id="kpi-in" class="text-2xl font-bold text-success tabular-nums tracking-tight">0</div>
+            <div id="kpi-in-count" class="text-xs opacity-60">0 giao dịch</div>
+          </div>
+
+          <div class="surface-card p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium uppercase tracking-wider opacity-60">Tổng tiền ra</span>
+              <span class="w-6 h-6 rounded-md bg-error/15 text-error inline-flex items-center justify-center text-xs font-bold">↑</span>
+            </div>
+            <div id="kpi-out" class="text-2xl font-bold text-error tabular-nums tracking-tight">0</div>
+            <div id="kpi-out-count" class="text-xs opacity-60">0 giao dịch</div>
+          </div>
+
+          <div class="surface-card p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium uppercase tracking-wider opacity-60">Chênh lệch (Net)</span>
+              <span class="w-6 h-6 rounded-md bg-primary/15 text-primary inline-flex items-center justify-center text-xs font-bold">Δ</span>
+            </div>
+            <div id="kpi-net" class="text-2xl font-bold tabular-nums tracking-tight">0</div>
+            <div id="kpi-range-label" class="text-xs opacity-60">Khoảng thời gian</div>
+          </div>
+
+          <div class="surface-card p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium uppercase tracking-wider opacity-60">Tổng giao dịch</span>
+              <span class="w-6 h-6 rounded-md bg-base-200 text-base-content/70 inline-flex items-center justify-center text-xs font-bold">#</span>
+            </div>
+            <div id="kpi-count" class="text-2xl font-bold tabular-nums tracking-tight">0</div>
+            <div class="text-xs opacity-60">Đã chuẩn hóa &amp; chống trùng</div>
+          </div>
+        </div>
+
+        <!-- Chart + By Bank -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="surface-card p-4 md:p-5 lg:col-span-2">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-semibold text-sm">Biểu đồ dòng tiền</h2>
+              <div class="flex items-center gap-3 text-xs opacity-80">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-success inline-block"></span>Tiền vào</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-error inline-block"></span>Tiền ra</span>
+              </div>
+            </div>
+            <div id="stats-chart" class="w-full min-h-[250px] flex items-center justify-center"></div>
+          </div>
+
+          <div class="surface-card p-4 md:p-5">
+            <h2 id="stats-bank-caption" class="font-semibold text-sm mb-3">Theo ngân hàng</h2>
+            <div tabindex="0" role="region" aria-labelledby="stats-bank-caption" class="table-wrapper">
+              <table class="table table-sm">
+                <thead>
+                  <tr>
+                    <th scope="col">Ngân hàng</th>
+                    <th scope="col" class="text-right">Vào</th>
+                    <th scope="col" class="text-right">Ra</th>
+                    <th scope="col" class="text-right">GD</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-by-bank-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TRANSACTIONS -->
+      <section id="tab-transactions" class="space-y-4 hidden">
+        <div class="surface-card p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+            <input type="search" id="tx-search" class="input input-bordered input-sm lg:col-span-2" placeholder="Tìm nội dung, code, mã GD, người gửi..." />
+            <select id="tx-bank" class="select select-bordered select-sm" aria-label="Ngân hàng">
+              <option value="">Tất cả ngân hàng</option>
+            </select>
+            <select id="tx-direction" class="select select-bordered select-sm" aria-label="Chiều giao dịch">
+              <option value="">Cả vào &amp; ra</option>
+              <option value="in">Tiền vào (+)</option>
+              <option value="out">Tiền ra (-)</option>
+            </select>
+            <select id="tx-preset" class="select select-bordered select-sm" aria-label="Khoảng thời gian">
+              <option value="all">Tất cả thời gian</option>
+              <option value="today">Hôm nay</option>
+              <option value="yesterday">Hôm qua</option>
+              <option value="7d">7 ngày gần nhất</option>
+              <option value="30d">30 ngày gần nhất</option>
+              <option value="this_month">Tháng này</option>
+              <option value="last_month">Tháng trước</option>
+              <option value="this_year">Năm nay</option>
+            </select>
+            <button type="button" id="btn-tx-filter" class="btn btn-primary btn-sm">Tìm kiếm</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-base-300/70">
+            <div class="flex flex-wrap gap-4 tabular-nums">
+              <span class="opacity-80">Tổng vào: <strong id="tx-sum-in" class="text-success">0</strong></span>
+              <span class="opacity-80">Tổng ra: <strong id="tx-sum-out" class="text-error">0</strong></span>
+              <span class="opacity-80">Net: <strong id="tx-sum-net">0</strong></span>
+            </div>
+            <span id="tx-total-label" class="opacity-65">0 giao dịch</span>
+          </div>
+        </div>
+
+        <div class="surface-card overflow-hidden">
+          <h2 id="tx-table-title" class="sr-only">Danh sách giao dịch ngân hàng</h2>
+          <div tabindex="0" role="region" aria-labelledby="tx-table-title" class="table-wrapper">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th scope="col">Thời gian</th>
+                  <th scope="col">Ngân hàng</th>
+                  <th scope="col" class="text-right">Số tiền</th>
+                  <th scope="col">Nội dung / Metadata</th>
+                  <th scope="col" class="text-right">Số dư</th>
+                  <th scope="col" class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="tx-table-body"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3 border-t border-base-300/70">
+            <span id="tx-page-info" class="text-xs opacity-65">Trang 1 / 1</span>
+            <div class="join">
+              <button type="button" id="tx-prev" class="join-item btn btn-xs">« Trước</button>
+              <button type="button" id="tx-next" class="join-item btn btn-xs">Sau »</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2.5: AWAITING TRANSACTIONS -->
+      <section id="tab-awaiting" class="space-y-4 hidden">
+        <div class="surface-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5" id="awaiting-status-filters">
+              <button type="button" class="btn btn-xs sm:btn-sm btn-primary" data-awaiting-status="">Tất cả <span id="aw-cnt-total" class="badge badge-sm ml-1 bg-base-100/20 text-current border-0">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-awaiting-status="pending">Pending <span id="aw-cnt-pending" class="badge badge-info badge-sm ml-1">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-awaiting-status="matched">Matched <span id="aw-cnt-matched" class="badge badge-success badge-sm ml-1">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-awaiting-status="expired">Expired <span id="aw-cnt-expired" class="badge badge-warning badge-sm ml-1">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-awaiting-status="cancelled">Cancelled <span id="aw-cnt-cancelled" class="badge badge-ghost badge-sm ml-1">0</span></button>
+            </div>
+            <button type="button" id="btn-open-create-awaiting" class="btn btn-primary btn-xs sm:btn-sm">+ Tạo lệnh chờ CK</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="search" id="awaiting-search" class="input input-bordered input-sm flex-1" placeholder="Tìm theo mã giao dịch (code), bank_code, webhook_url..." />
+            <button type="button" id="btn-awaiting-search" class="btn btn-sm">Lọc</button>
+          </div>
+        </div>
+
+        <div class="surface-card overflow-hidden">
+          <h2 id="awaiting-table-title" class="sr-only">Danh sách lệnh chờ chuyển khoản</h2>
+          <div tabindex="0" role="region" aria-labelledby="awaiting-table-title" class="table-wrapper">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Mã GD (Code)</th>
+                  <th scope="col" class="text-right">Số tiền kỳ vọng</th>
+                  <th scope="col">Ngân hàng</th>
+                  <th scope="col">Trạng thái &amp; Hiệu lực</th>
+                  <th scope="col">Webhook Callback</th>
+                  <th scope="col" class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="awaiting-table-body"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3 border-t border-base-300/70">
+            <span id="awaiting-page-info" class="text-xs opacity-65">Trang 1 / 1</span>
+            <div class="join">
+              <button type="button" id="awaiting-prev" class="join-item btn btn-xs">« Trước</button>
+              <button type="button" id="awaiting-next" class="join-item btn btn-xs">Sau »</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: HOOK EVENTS -->
+      <section id="tab-events" class="space-y-4 hidden">
+        <div class="surface-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5" id="event-status-filters">
+              <button type="button" class="btn btn-xs sm:btn-sm btn-primary" data-status="">Tất cả <span id="ev-cnt-total" class="badge badge-sm ml-1 bg-base-100/20 text-current border-0">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-status="unmatched">Unmatched <span id="ev-cnt-unmatched" class="badge badge-warning badge-sm ml-1">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-status="parsed">Parsed <span id="ev-cnt-parsed" class="badge badge-success badge-sm ml-1">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-status="duplicate">Duplicate <span id="ev-cnt-duplicate" class="badge badge-info badge-sm ml-1">0</span></button>
+              <button type="button" class="btn btn-xs sm:btn-sm btn-ghost" data-status="error">Error <span id="ev-cnt-error" class="badge badge-error badge-sm ml-1">0</span></button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-open-test-webhook" class="btn btn-outline border-base-300 btn-xs sm:btn-sm">+ Test gửi Webhook</button>
+              <button type="button" id="btn-reparse-all" class="btn btn-secondary btn-xs sm:btn-sm">↻ Re-parse Unmatched</button>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input type="search" id="event-search" class="input input-bordered input-sm flex-1" placeholder="Tìm trong raw text, bank code, lỗi..." />
+            <button type="button" id="btn-event-search" class="btn btn-sm">Lọc</button>
+          </div>
+        </div>
+
+        <div class="surface-card overflow-hidden">
+          <h2 id="events-table-title" class="sr-only">Danh sách Hook Events</h2>
+          <div tabindex="0" role="region" aria-labelledby="events-table-title" class="table-wrapper">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Nhận lúc</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Raw Text</th>
+                  <th scope="col" class="text-right">Thao tác AI &amp; Parse</th>
+                </tr>
+              </thead>
+              <tbody id="events-table-body"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3 border-t border-base-300/70">
+            <span id="events-page-info" class="text-xs opacity-65">Trang 1 / 1</span>
+            <div class="join">
+              <button type="button" id="events-prev" class="join-item btn btn-xs">« Trước</button>
+              <button type="button" id="events-next" class="join-item btn btn-xs">Sau »</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & BANKS -->
+      <section id="tab-settings" class="space-y-5 hidden">
+        <!-- iOS Shortcut Quick Setup (iOS 27+ App Notification) -->
+        <div id="ios-shortcut-card" class="surface-card p-4 md:p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="font-semibold text-base ios-setup-heading">📱 Cài nhanh iOS Shortcut (Thông báo App iOS 27+)</h2>
+                <span id="ios-device-badge" class="badge badge-primary badge-outline badge-xs font-medium">iPhone / iPad</span>
+              </div>
+              <p class="text-xs opacity-70 max-w-2xl ios-setup-desc">
+                Mở trang này trên iPhone, cài phím tắt <code id="ios-shortcut-name-inline" class="font-mono font-semibold">TingTing Forward</code> rồi bấm <strong>Tự động cấu hình</strong> để nạp sẵn Webhook URL &amp; <code class="font-mono">API_KEY</code> không cần gõ tay.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="ios-apikey-status" class="badge badge-ghost badge-xs border border-base-300">Đang kiểm tra API_KEY...</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div class="lg:col-span-8 space-y-3 min-w-0">
+              <!-- Step 1: Install Shortcut -->
+              <div class="rounded-box border border-base-300 bg-base-200/50 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="badge badge-primary badge-sm font-bold">1</span>
+                    <h3 class="font-semibold text-sm ios-setup-heading">Cài phím tắt <span id="ios-step1-name" class="font-mono">TingTing Forward</span></h3>
+                  </div>
+                  <span id="ios-install-mode-badge" class="badge badge-ghost badge-xs border border-base-300">iCloud Link</span>
+                </div>
+                <p id="ios-step1-desc" class="text-xs opacity-75 ios-setup-desc">
+                  Bấm nút bên dưới trên Safari iPhone để mở thẳng màn hình <strong>Thêm phím tắt</strong>.
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                  <a
+                    id="btn-ios-install-primary"
+                    href="/web/assets/TingTing-Forward.shortcut"
+                    class="btn btn-primary btn-sm ios-touch-btn font-medium"
+                  >
+                    📲 Cài đặt Shortcut
+                  </a>
+                  <a
+                    id="btn-ios-download-fallback"
+                    href="/web/assets/TingTing-Forward.shortcut"
+                    download="TingTing-Forward.shortcut"
+                    class="btn btn-ghost btn-sm ios-touch-btn border border-base-300 text-xs hidden"
+                  >
+                    ⬇ Tải file .shortcut (dự phòng)
+                  </a>
+                </div>
+              </div>
+
+              <!-- Step 2: Auto-Configure via URL Scheme -->
+              <div class="rounded-box border border-base-300 bg-base-200/50 p-3.5 space-y-3">
+                <div class="flex items-center gap-2">
+                  <span class="badge badge-primary badge-sm font-bold">2</span>
+                  <h3 class="font-semibold text-sm ios-setup-heading">Tự động nạp URL &amp; API Key (Auto-Config)</h3>
+                </div>
+                <div class="form-control">
+                  <label class="label py-1" for="ios-shortcut-base-url">
+                    <span class="label-text text-xs font-medium">Base URL truy cập từ iPhone (khuyên dùng HTTPS)</span>
+                  </label>
+                  <input
+                    type="url"
+                    id="ios-shortcut-base-url"
+                    class="input input-bordered input-sm font-mono w-full ios-setup-url"
+                    placeholder="https://tingting.yourdomain.com"
+                  />
+                  <p id="ios-baseurl-warning" class="text-[11px] text-warning mt-1 hidden">
+                    ⚠ iPhone không thể gọi tới localhost/127.0.0.1. Hãy nhập domain HTTPS (Cloudflare Tunnel / Caddy / Nginx) hoặc IP LAN của server.
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    id="btn-ios-autoconfig"
+                    class="btn btn-primary btn-sm ios-touch-btn font-medium"
+                  >
+                    ⚡ Tự động cấu hình Shortcut
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-ios-test-run"
+                    class="btn btn-outline border-base-300 btn-sm ios-touch-btn font-medium"
+                  >
+                    🧪 Gửi thử 1 tin nhắn từ iPhone
+                  </button>
+                </div>
+                <p class="text-[11px] opacity-65 ios-setup-desc">
+                  Bấm nút sẽ mở <code class="font-mono">shortcuts://run-shortcut</code> nạp tự động Webhook URL + <code class="font-mono">API_KEY</code> (không lưu trên trình duyệt) vào <code class="font-mono">iCloud Drive/Shortcuts/tingting-config.txt</code>.
+                </p>
+              </div>
+
+              <!-- Step 3: Local iOS 27+ Notification Automation -->
+              <div class="rounded-box border border-base-300 bg-base-200/50 p-3.5 space-y-2">
+                <div class="flex items-center gap-2">
+                  <span class="badge badge-primary badge-sm font-bold">3</span>
+                  <h3 class="font-semibold text-sm ios-setup-heading">Gắn vào Tự động hóa Thông báo (iOS 27+)</h3>
+                </div>
+                <ol class="list-decimal list-inside text-xs space-y-1.5 opacity-85 ios-setup-desc">
+                  <li>Mở app <strong>Phím tắt (Shortcuts)</strong> → tab <strong>Tự động hóa (Automation)</strong> → nhấn <strong>+</strong>.</li>
+                  <li>
+                    Chọn <strong>Thông báo (Notification)</strong> → chọn <strong>App ngân hàng</strong> (VD: VietinBank iPay, VCB Digibank, MBBank...) → tùy chọn lọc chứa
+                    <code id="ios-copy-filter-keyword" class="px-1 py-0.5 rounded bg-base-100 border border-base-300 font-mono">VND</code>
+                    <span class="copy-wrap align-middle ml-0.5">
+                      <button type="button" class="btn btn-ghost btn-xs copy-btn px-1.5" command="--copy" commandfor="ios-copy-filter-keyword" aria-label="Copy từ khóa lọc VND">
+                        <svg class="icon-copy" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <svg class="icon-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      </button>
+                      <span class="copy-tip" role="status"></span>
+                    </span>
+                    → bật <strong>Chạy ngay lập tức (Run Immediately)</strong>.
+                  </li>
+                  <li>
+                    Chọn <strong>Tự động hóa trống mới</strong> → thêm tác vụ <strong>Chạy phím tắt (Run Shortcut)</strong> → chọn
+                    <code id="ios-copy-shortcut-name" class="px-1 py-0.5 rounded bg-base-100 border border-base-300 font-mono">TingTing Forward</code>
+                    <span class="copy-wrap align-middle ml-0.5">
+                      <button type="button" class="btn btn-ghost btn-xs copy-btn px-1.5" command="--copy" commandfor="ios-copy-shortcut-name" aria-label="Copy tên phím tắt TingTing Forward">
+                        <svg class="icon-copy" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <svg class="icon-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                      </button>
+                      <span class="copy-tip" role="status"></span>
+                    </span>.
+                  </li>
+                  <li>Mở rộng tác vụ <strong>Chạy phím tắt</strong> → mục <strong>Đầu vào (Input)</strong> chọn biến <strong>Thông báo → Nội dung (Body)</strong> → nhấn <strong>Xong (Done)</strong>.</li>
+                </ol>
+                <p class="text-[11px] opacity-60 ios-setup-desc">
+                  *(Do giới hạn bảo mật của Apple, Tự động hóa cá nhân cần tạo trực tiếp trên iPhone 1 lần cho mỗi App ngân hàng. Với iOS 17–26 dùng SMS, chọn trigger <strong>Tin nhắn / Message</strong> thay cho Thông báo.)*
+                </p>
+              </div>
+            </div>
+
+            <!-- Right column: Desktop-to-iPhone QR + iCloud Link config -->
+            <div class="lg:col-span-4 space-y-3 min-w-0">
+              <div id="ios-desktop-qr-box" class="rounded-box border border-base-300 bg-base-200/50 p-3.5 text-center space-y-2.5">
+                <div class="text-xs font-semibold">Quét bằng iPhone để cài nhanh</div>
+                <div class="flex justify-center">
+                  <img
+                    id="ios-setup-qr-img"
+                    alt="Mã QR mở trang cài đặt iOS Shortcut trên iPhone"
+                    class="w-40 h-40 rounded-lg bg-white p-2 border border-base-300 shadow-sm hidden"
+                  />
+                </div>
+                <p class="text-[11px] opacity-70 ios-setup-desc">
+                  Mở Camera iPhone quét mã để vào thẳng mục này trên Safari và bấm nút cài đặt.
+                </p>
+                <div id="ios-setup-page-url" class="text-[11px] font-mono opacity-65 ios-setup-url"></div>
+              </div>
+
+              <details id="ios-icloud-config-details" class="rounded-box border border-base-300 bg-base-200/40 p-3 space-y-2.5">
+                <summary class="cursor-pointer text-xs font-semibold select-none">
+                  ⚙ Cấu hình iCloud Share Link &amp; Tên Shortcut
+                </summary>
+                <div class="space-y-2.5 pt-2">
+                  <p class="text-[11px] opacity-70 ios-setup-desc">
+                    Để bấm 1 chạm mở thẳng app Phím tắt từ Safari (không qua Files), mở file <code class="font-mono">TingTing-Forward.shortcut</code> trên Mac/iPhone → <strong>Chia sẻ → Sao chép liên kết iCloud</strong> rồi dán vào đây:
+                  </p>
+                  <div class="form-control">
+                    <label class="label py-0.5" for="ios-shortcut-icloud-url">
+                      <span class="label-text text-xs font-medium">iCloud Shortcut Link</span>
+                    </label>
+                    <input
+                      type="url"
+                      id="ios-shortcut-icloud-url"
+                      class="input input-bordered input-xs h-8 font-mono w-full"
+                      placeholder="https://www.icloud.com/shortcuts/..."
+                    />
+                  </div>
+                  <div class="form-control">
+                    <label class="label py-0.5" for="ios-shortcut-name-input">
+                      <span class="label-text text-xs font-medium">Tên Shortcut (khớp với tên trong app Phím tắt)</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="ios-shortcut-name-input"
+                      class="input input-bordered input-xs h-8 font-mono w-full"
+                      value="TingTing Forward"
+                    />
+                  </div>
+                  <button type="button" id="btn-save-ios-shortcut-settings" class="btn btn-primary btn-xs w-full ios-touch-btn">
+                    Lưu cấu hình iOS Shortcut
+                  </button>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI JSON Import & Live Tester -->
+        <div class="surface-card p-4 md:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-semibold text-base">Nạp cấu hình Bank Regex từ AI (JSON)</h2>
+              <p class="text-xs opacity-65">Copy prompt từ Hook Events → dán vào AI (ChatGPT/Gemini/Claude) → dán JSON kết quả vào đây → Test &amp; Lưu.</p>
+            </div>
+            <button type="button" id="btn-load-sample-vietinbank" class="btn btn-ghost btn-xs border border-base-300">
+              Nạp mẫu VietinBank
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="form-control">
+              <label class="label py-1" for="bank-import-json">
+                <span class="label-text font-medium text-xs">JSON Config từ AI (hỗ trợ cả ```json ... ```)</span>
+              </label>
+              <textarea
+                id="bank-import-json"
+                rows="14"
+                class="textarea textarea-bordered mono-box leading-relaxed"
+                placeholder='{"bank_name": "VietinBank", "bank_code": "vietinbank", "regex_settings": { ... }}'
+              ></textarea>
+            </div>
+
+            <div class="space-y-3">
+              <div class="form-control">
+                <label class="label py-1" for="bank-test-raw">
+                  <span class="label-text font-medium text-xs">Raw Text để test (để trống sẽ tự lấy sample_raw trong JSON)</span>
+                </label>
+                <textarea
+                  id="bank-test-raw"
+                  rows="4"
+                  class="textarea textarea-bordered mono-box"
+                  placeholder="Dán tin nhắn ngân hàng mẫu để kiểm tra kết quả parse trước khi lưu..."
+                ></textarea>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-test-bank-json" class="btn btn-outline border-base-300 btn-sm">🧪 Test Regex</button>
+                <button type="button" id="btn-save-bank-json" class="btn btn-primary btn-sm">💾 Lưu &amp; Nạp Bank</button>
+                <button type="button" id="btn-save-and-reparse" class="btn btn-secondary btn-sm">⚡ Lưu &amp; Re-parse Unmatched</button>
+              </div>
+
+              <div id="bank-test-result" class="hidden rounded-box border border-base-300 bg-base-200/70 p-3 text-xs space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Configured Banks -->
+        <div class="surface-card p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 id="banks-table-title" class="font-semibold text-base">Ngân hàng đã cấu hình</h2>
+            <span id="banks-count-label" class="badge badge-ghost badge-sm border border-base-300">0 bank</span>
+          </div>
+          <div tabindex="0" role="region" aria-labelledby="banks-table-title" class="table-wrapper">
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <th scope="col">Ngân hàng</th>
+                  <th scope="col">Code</th>
+                  <th scope="col">Tài khoản (STK / Chủ TK)</th>
+                  <th scope="col">Ưu tiên</th>
+                  <th scope="col">Số nguyên</th>
+                  <th scope="col" title="Bỏ qua thông báo khớp nhận diện bank nhưng không khớp regex giao dịch (VD: OTP, quảng cáo)">Bỏ qua unmatch</th>
+                  <th scope="col">Bật</th>
+                  <th scope="col" class="text-right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="banks-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Global Settings & Webhook Snippet -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="surface-card p-4 md:p-5 space-y-3">
+            <h2 class="font-semibold text-base">Cài đặt chung</h2>
+            <label class="label cursor-pointer justify-start gap-3">
+              <input type="checkbox" id="setting-normalize-int" class="toggle toggle-primary toggle-sm" />
+              <div>
+                <div class="label-text font-medium">Chuẩn hóa số tiền thành số nguyên</div>
+                <div class="text-xs opacity-60">Áp dụng mặc định khi bank không chỉ định riêng normalize_to_integer</div>
+              </div>
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="form-control">
+                <label class="label py-1" for="setting-tz"><span class="label-text text-xs">Múi giờ mặc định</span></label>
+                <input type="text" id="setting-tz" class="input input-bordered input-sm" value="+07:00" />
+              </div>
+              <div class="form-control">
+                <label class="label py-1" for="setting-currency"><span class="label-text text-xs">Tiền tệ mặc định</span></label>
+                <input type="text" id="setting-currency" class="input input-bordered input-sm" value="VND" />
+              </div>
+            </div>
+            <div>
+              <button type="button" id="btn-save-settings" class="btn btn-primary btn-sm">Lưu cài đặt</button>
+            </div>
+          </div>
+
+          <div class="surface-card p-4 md:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-base">Webhook Endpoint</h2>
+              <button type="button" id="btn-copy-curl" class="btn btn-ghost btn-xs">Copy cURL</button>
+            </div>
+            <p class="text-xs opacity-65">Gửi <code class="font-mono">POST /webhook/raw</code> với <code class="font-mono">API_KEY</code> (tách riêng với <code class="font-mono">ADMIN_PASSWORD</code>) qua 1 trong 3 cách: <code class="font-mono">X-Api-Key</code>, <code class="font-mono">Bearer</code>, hoặc <code class="font-mono">?api_key=</code>.</p>
+            <pre id="webhook-curl-snippet" class="bg-base-200 p-3 rounded-box mono-box overflow-x-auto text-xs border border-base-300"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: LLMS / API INTEGRATION GUIDE -->
+      <section id="tab-llms" class="space-y-4 hidden">
+        <div class="surface-card p-4 md:p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <h2 class="font-semibold text-base">LLMs Integration Guide (<code class="font-mono text-sm">llms.txt</code>)</h2>
+                <span class="badge badge-primary badge-outline badge-xs font-mono">AI-Ready</span>
+              </div>
+              <p class="text-xs opacity-70 max-w-2xl">
+                Copy tài liệu chuẩn <code class="font-mono">llms.txt</code> bên dưới và dán vào coding agent (Claude Code, Cursor, Codex, Antigravity, Copilot...) để hướng dẫn agent tự viết code tích hợp với API của TingTing chính xác ngay lần đầu.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="copy-wrap">
+                <button
+                  type="button"
+                  id="btn-copy-llms"
+                  class="btn btn-primary btn-sm copy-btn gap-1.5 font-medium"
+                  command="--copy"
+                  commandfor="llms-doc-code"
+                >
+                  <svg class="icon-copy" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <svg class="icon-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>Copy llms.txt</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+              <button type="button" id="btn-download-llms" class="btn btn-outline border-base-300 btn-sm font-medium">
+                Tải llms.txt
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-2 border-t border-base-300/70 items-end">
+            <div class="lg:col-span-5">
+              <div class="text-xs font-medium opacity-75 mb-1.5">Chế độ tài liệu (Preset)</div>
+              <div class="flex flex-wrap gap-1.5" id="llms-mode-presets" role="group" aria-label="Chọn phạm vi tài liệu LLMs">
+                <button type="button" class="btn btn-xs sm:btn-sm btn-primary font-medium" data-llms-mode="full">Full API (llms.txt)</button>
+                <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-llms-mode="payments">Tra cứu &amp; Đối soát GD</button>
+                <button type="button" class="btn btn-xs sm:btn-sm btn-ghost font-medium" data-llms-mode="webhook">Gửi Webhook Forwarder</button>
+              </div>
+            </div>
+
+            <div class="form-control lg:col-span-4">
+              <label class="label py-1" for="llms-base-url">
+                <span class="label-text text-xs font-medium">Base URL của TingTing</span>
+              </label>
+              <input
+                type="url"
+                id="llms-base-url"
+                class="input input-bordered input-xs sm:input-sm font-mono w-full"
+                placeholder="https://tingting.example.com"
+              />
+            </div>
+
+            <div class="lg:col-span-3 flex items-center lg:justify-end pb-1">
+              <label class="label cursor-pointer gap-2 py-0">
+                <input type="checkbox" id="llms-include-banks" class="checkbox checkbox-primary checkbox-xs" checked />
+                <span class="label-text text-xs">Kèm danh sách bank hiện có</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-base-200/80 border-b border-base-300">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-flex gap-1.5" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-base-content/20"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-base-content/20"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-base-content/20"></span>
+              </span>
+              <span id="llms-filename" class="font-mono text-xs font-semibold opacity-80 truncate">llms.txt</span>
+              <span id="llms-meta-badge" class="badge badge-ghost badge-xs font-mono border border-base-300">0 lines</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] opacity-60 hidden sm:inline">Markdown / Plain Text — sẵn sàng dán cho Coding Agent</span>
+              <span class="copy-wrap">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-xs copy-btn border border-base-300 gap-1"
+                  command="--copy"
+                  commandfor="llms-doc-code"
+                  aria-label="Copy toàn bộ nội dung llms.txt"
+                >
+                  <svg class="icon-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <svg class="icon-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+          </div>
+          <pre tabindex="0" class="llms-code-pre bg-base-200/40 text-base-content"><code id="llms-doc-code"></code></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast toast-end toast-bottom z-50"></div>
+
+  <!-- Native Dialog: AI Prompt Viewer -->
+  <dialog id="dialog-prompt" class="modal" closedby="any" aria-labelledby="dialog-prompt-title">
+    <div class="modal-box max-w-3xl">
+      <h1 id="dialog-prompt-title" class="font-bold text-lg mb-1">Prompt cho AI tạo Bank Regex</h1>
+      <p class="text-xs opacity-65 mb-3">Copy toàn bộ prompt này dán vào ChatGPT / Gemini / Claude, sau đó copy JSON kết quả dán vào tab Cài đặt.</p>
+      <textarea id="prompt-modal-text" rows="16" class="textarea textarea-bordered w-full mono-box leading-relaxed" readonly></textarea>
+      <div class="modal-action">
+        <button type="button" id="btn-modal-copy-prompt" class="btn btn-primary btn-sm">📋 Copy Prompt</button>
+        <button type="button" id="btn-modal-go-import" class="btn btn-outline border-base-300 btn-sm">Tới trang Import JSON →</button>
+        <form method="dialog">
+          <button class="btn btn-sm">Đóng</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Transaction Detail -->
+  <dialog id="dialog-tx-detail" class="modal" closedby="any" aria-labelledby="dialog-tx-title">
+    <div class="modal-box max-w-2xl space-y-3">
+      <h1 id="dialog-tx-title" class="font-bold text-lg">Chi tiết giao dịch</h1>
+      <div id="tx-detail-body" class="space-y-2 text-sm"></div>
+      <div class="modal-action">
+        <form method="dialog">
+          <button class="btn btn-sm" autofocus>Đóng</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Test Webhook (uses /api/events/simulate) -->
+  <dialog id="dialog-test-webhook" class="modal" closedby="any" aria-labelledby="dialog-webhook-title">
+    <div class="modal-box max-w-2xl space-y-3">
+      <h1 id="dialog-webhook-title" class="font-bold text-lg">Test gửi Webhook (Simulate)</h1>
+      <p class="text-xs opacity-65">Dán raw text thông báo ngân hàng để chạy qua đúng pipeline của <code class="font-mono">/webhook/raw</code> (xác thực bằng phiên admin, không cần lộ <code class="font-mono">API_KEY</code>).</p>
+      <textarea
+        id="test-webhook-raw"
+        rows="5"
+        class="textarea textarea-bordered w-full mono-box"
+        placeholder="Thời gian: 09/12/2026 07:47|Tài khoản: 100012345678|Giao dịch: -50,000 VND|..."
+        autofocus
+      ></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="btn-fill-sample-raw" class="btn btn-ghost btn-xs border border-base-300">
+          Điền mẫu VietinBank
+        </button>
+        <div class="flex gap-2">
+          <form method="dialog">
+            <button class="btn btn-sm">Hủy</button>
+          </form>
+          <button type="button" id="btn-send-test-webhook" class="btn btn-primary btn-sm">Gửi thử</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Confirm Clean Bank Data -->
+  <dialog id="dialog-clean-bank" class="modal" closedby="any" aria-labelledby="dialog-clean-bank-title">
+    <div class="modal-box max-w-md space-y-4">
+      <div>
+        <h1 id="dialog-clean-bank-title" class="font-bold text-lg">Dọn dữ liệu ngân hàng</h1>
+        <p id="clean-bank-subtitle" class="text-xs opacity-70 mt-0.5"></p>
+      </div>
+
+      <fieldset class="space-y-2">
+        <legend class="text-xs font-semibold opacity-75 mb-1">Chọn phạm vi cần xóa:</legend>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-base-300 cursor-pointer hover:bg-base-200/60">
+          <input type="radio" name="clean-bank-scope" value="transactions" class="radio radio-sm radio-error mt-0.5" checked />
+          <div class="text-xs">
+            <div class="font-medium">Chỉ xóa Giao dịch (<span id="clean-bank-tx-count">0</span>)</div>
+            <div class="opacity-65">Xóa toàn bộ transactions của bank này, giữ lại Hook Events &amp; regex.</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-base-300 cursor-pointer hover:bg-base-200/60">
+          <input type="radio" name="clean-bank-scope" value="events" class="radio radio-sm radio-error mt-0.5" />
+          <div class="text-xs">
+            <div class="font-medium">Chỉ xóa Hook Events (<span id="clean-bank-ev-count">0</span>)</div>
+            <div class="opacity-65">Xóa log hook_events khớp bank này, giữ lại giao dịch &amp; regex.</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-base-300 cursor-pointer hover:bg-base-200/60">
+          <input type="radio" name="clean-bank-scope" value="both" class="radio radio-sm radio-error mt-0.5" />
+          <div class="text-xs">
+            <div class="font-medium">Xóa cả Giao dịch &amp; Hook Events</div>
+            <div class="opacity-65">Làm sạch toàn bộ dữ liệu của bank này, vẫn giữ lại cấu hình regex.</div>
+          </div>
+        </label>
+      </fieldset>
+
+      <div class="rounded-lg bg-warning/10 border border-warning/30 px-3 py-2 text-xs text-warning-content">
+        ⚠ Thao tác này không thể hoàn tác. Hãy xác nhận kỹ trước khi tiếp tục.
+      </div>
+
+      <form method="dialog" class="modal-action mt-2">
+        <button value="cancel" class="btn btn-sm" autofocus>Hủy</button>
+        <button value="confirm" class="btn btn-error btn-sm">Xác nhận dọn dẹp</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Configure Bank Account (STK / Tên chủ TK) -->
+  <dialog id="dialog-bank-account" class="modal" closedby="any" aria-labelledby="dialog-bank-account-title">
+    <div class="modal-box max-w-md space-y-4">
+      <div>
+        <h1 id="dialog-bank-account-title" class="font-bold text-lg">Cấu hình tài khoản nhận tiền</h1>
+        <p id="bank-account-subtitle" class="text-xs opacity-70 mt-0.5"></p>
+      </div>
+      <form id="form-bank-account" class="space-y-3">
+        <input type="hidden" id="bank-account-id" />
+        <div class="form-control">
+          <label class="label py-1" for="bank-account-bin">
+            <span class="label-text text-xs font-medium">Ngân hàng thụ hưởng (VietQR BIN)</span>
+          </label>
+          <select id="bank-account-bin" class="select select-bordered select-sm w-full">
+            <option value="">Tự động nhận diện theo bank_code</option>
+          </select>
+          <span class="text-[11px] opacity-60 mt-1">Danh sách 78 ngân hàng / ví chuẩn NAPAS VietQR.</span>
+        </div>
+        <div class="form-control">
+          <label class="label py-1" for="bank-account-number">
+            <span class="label-text text-xs font-medium">Số tài khoản (STK)</span>
+          </label>
+          <input
+            type="text"
+            id="bank-account-number"
+            class="input input-bordered input-sm font-mono w-full"
+            placeholder="VD: 100012345678"
+            maxlength="32"
+          />
+          <span class="text-[11px] opacity-60 mt-1">Dùng để tạo mã VietQR tự động cho lệnh chờ chuyển khoản.</span>
+        </div>
+        <div class="form-control">
+          <label class="label py-1" for="bank-account-holder">
+            <span class="label-text text-xs font-medium">Tên chủ tài khoản</span>
+          </label>
+          <input
+            type="text"
+            id="bank-account-holder"
+            class="input input-bordered input-sm uppercase w-full"
+            placeholder="VD: NGUYEN VAN A"
+            maxlength="64"
+          />
+          <span class="text-[11px] opacity-60 mt-1">Nên nhập tiếng Việt không dấu, viết hoa.</span>
+        </div>
+        <div id="bank-account-bin-hint" class="text-xs rounded-lg bg-base-200 px-3 py-2 border border-base-300"></div>
+        <div class="modal-action mt-2">
+          <button type="button" id="btn-cancel-bank-account" class="btn btn-sm">Hủy</button>
+          <button type="submit" class="btn btn-primary btn-sm">Lưu tài khoản</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Create Awaiting Transaction -->
+  <dialog id="dialog-create-awaiting" class="modal" closedby="any" aria-labelledby="dialog-create-awaiting-title">
+    <div class="modal-box max-w-lg space-y-4">
+      <div>
+        <h1 id="dialog-create-awaiting-title" class="font-bold text-lg">Tạo lệnh chờ chuyển khoản</h1>
+        <p class="text-xs opacity-65 mt-0.5">Tạo trước mã giao dịch &amp; QR thanh toán. Khi có tiền vào khớp mã + số tiền trong khung thời gian hiệu lực, hệ thống tự động gọi webhook callback.</p>
+      </div>
+      <form id="form-create-awaiting" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="form-control">
+            <label class="label py-1" for="aw-input-amount">
+              <span class="label-text text-xs font-medium">Số tiền kỳ vọng *</span>
+            </label>
+            <input type="number" id="aw-input-amount" class="input input-bordered input-sm w-full" placeholder="150000" min="1" step="any" required />
+          </div>
+          <div class="form-control">
+            <label class="label py-1" for="aw-input-code">
+              <span class="label-text text-xs font-medium">Mã GD (để trống = Alphanum{12})</span>
+            </label>
+            <input type="text" id="aw-input-code" class="input input-bordered input-sm font-mono w-full" placeholder="Tự sinh 12 ký tự" maxlength="64" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="form-control">
+            <label class="label py-1" for="aw-input-bank">
+              <span class="label-text text-xs font-medium">Ngân hàng (tùy chọn)</span>
+            </label>
+            <select id="aw-input-bank" class="select select-bordered select-sm w-full">
+              <option value="">Bất kỳ ngân hàng nào</option>
+            </select>
+          </div>
+          <div class="form-control">
+            <label class="label py-1" for="aw-input-ttl">
+              <span class="label-text text-xs font-medium">Hiệu lực (phút, mặc định 60)</span>
+            </label>
+            <input type="number" id="aw-input-ttl" class="input input-bordered input-sm w-full" value="60" min="1" max="43200" />
+          </div>
+        </div>
+
+        <div class="divider my-1 text-xs opacity-60">Webhook Callback (tùy chọn)</div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="form-control sm:col-span-1">
+            <label class="label py-1" for="aw-input-wh-method">
+              <span class="label-text text-xs font-medium">Method</span>
+            </label>
+            <select id="aw-input-wh-method" class="select select-bordered select-sm w-full font-mono">
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="PATCH">PATCH</option>
+              <option value="GET">GET</option>
+            </select>
+          </div>
+          <div class="form-control sm:col-span-3">
+            <label class="label py-1" for="aw-input-wh-url">
+              <span class="label-text text-xs font-medium">Webhook URL</span>
+            </label>
+            <input type="url" id="aw-input-wh-url" class="input input-bordered input-sm font-mono w-full" placeholder="https://your-app.com/api/payment-webhook" />
+          </div>
+        </div>
+
+        <div class="form-control">
+          <label class="label py-1" for="aw-input-wh-headers">
+            <span class="label-text text-xs font-medium">Webhook Headers (JSON object)</span>
+          </label>
+          <textarea id="aw-input-wh-headers" rows="2" class="textarea textarea-bordered mono-box text-xs w-full" placeholder='{"X-Webhook-Secret": "my-secret"}'></textarea>
+        </div>
+
+        <div class="modal-action mt-2">
+          <button type="button" id="btn-cancel-create-awaiting" class="btn btn-sm">Hủy</button>
+          <button type="submit" class="btn btn-primary btn-sm">Tạo lệnh &amp; Sinh QR</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: View Awaiting QR Code -->
+  <dialog id="dialog-awaiting-qr" class="modal" closedby="any" aria-labelledby="dialog-awaiting-qr-title">
+    <div class="modal-box max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 id="dialog-awaiting-qr-title" class="font-bold text-lg">Mã QR chuyển khoản</h1>
+        <span id="aw-qr-badge" class="badge badge-sm">VietQR</span>
+      </div>
+      <div class="flex flex-col items-center gap-3 bg-base-200/70 border border-base-300 rounded-box p-4">
+        <img id="aw-qr-image" alt="QR Code chuyển khoản" class="w-56 h-56 rounded-lg bg-white p-2 shadow-sm border border-base-300" />
+        <div class="text-center space-y-1">
+          <div id="aw-qr-amount" class="text-xl font-bold text-primary tabular-nums"></div>
+          <div class="flex items-center justify-center gap-1.5">
+            <span class="text-xs opacity-65">Nội dung CK:</span>
+            <code id="aw-qr-code" class="px-2 py-0.5 rounded bg-base-100 border border-base-300 font-mono text-sm font-semibold"></code>
+            <button type="button" id="btn-copy-aw-code" class="btn btn-ghost btn-xs">Copy</button>
+          </div>
+        </div>
+      </div>
+      <div id="aw-qr-meta" class="divide-y divide-base-300/70 border border-base-300 rounded-box text-xs"></div>
+      <div class="modal-action mt-2">
+        <form method="dialog">
+          <button class="btn btn-sm" autofocus>Đóng</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Dialog: Confirm Delete -->
+  <dialog id="dialog-confirm" class="modal" closedby="any" aria-labelledby="dialog-confirm-title">
+    <div class="modal-box max-w-sm">
+      <h1 id="dialog-confirm-title" class="font-bold text-lg">Xác nhận xóa</h1>
+      <p id="dialog-confirm-message" class="py-3 text-sm opacity-80">Bạn có chắc muốn xóa mục này?</p>
+      <form method="dialog" class="modal-action">
+        <button value="cancel" class="btn btn-sm" autofocus>Hủy</button>
+        <button value="confirm" class="btn btn-error btn-sm">Xóa</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="/web/app.js"></script>
+</body>
+</html>

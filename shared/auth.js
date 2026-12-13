@@ -34,9 +34,13 @@ export function parseCookies(cookieHeader) {
   return out;
 }
 
-function isHttpsRequest(req) {
-  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  return proto === 'https' || Boolean(req.socket?.encrypted);
+function isHttpsRequest(request, url) {
+  const proto = String(request.headers.get('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (proto === 'https') return true;
+  return url ? url.protocol === 'https:' : false;
 }
 
 export function createSessionToken(config) {
@@ -78,7 +82,7 @@ export function verifySessionToken(token, config) {
   }
 }
 
-export function buildSessionCookie(token, req, config) {
+export function buildSessionCookie(token, request, url, config) {
   const ttl = Math.max(60, Number(config.sessionTtlSeconds) || 604800);
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
@@ -87,13 +91,13 @@ export function buildSessionCookie(token, req, config) {
     'Path=/',
     `Max-Age=${ttl}`,
   ];
-  if (isHttpsRequest(req)) {
+  if (isHttpsRequest(request, url)) {
     parts.push('Secure');
   }
   return parts.join('; ');
 }
 
-export function buildClearSessionCookie(req) {
+export function buildClearSessionCookie(request, url) {
   const parts = [
     `${SESSION_COOKIE_NAME}=`,
     'HttpOnly',
@@ -101,19 +105,19 @@ export function buildClearSessionCookie(req) {
     'Path=/',
     'Max-Age=0',
   ];
-  if (isHttpsRequest(req)) {
+  if (isHttpsRequest(request, url)) {
     parts.push('Secure');
   }
   return parts.join('; ');
 }
 
-export function extractWebhookApiKey(req, url) {
-  const headerKey = req.headers['x-api-key'];
+export function extractWebhookApiKey(request, url) {
+  const headerKey = request.headers.get('x-api-key');
   if (typeof headerKey === 'string' && headerKey.trim()) {
     return headerKey.trim();
   }
 
-  const authHeader = req.headers['authorization'];
+  const authHeader = request.headers.get('authorization');
   if (typeof authHeader === 'string') {
     const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
     if (match && match[1].trim()) {
@@ -129,7 +133,7 @@ export function extractWebhookApiKey(req, url) {
   return '';
 }
 
-export function verifyWebhookAuth(req, url, config) {
+export function verifyWebhookAuth(request, url, config) {
   if (!config.apiKey) {
     if (config.allowUnauthenticated) {
       return { ok: true };
@@ -141,7 +145,7 @@ export function verifyWebhookAuth(req, url, config) {
     };
   }
 
-  const provided = extractWebhookApiKey(req, url);
+  const provided = extractWebhookApiKey(request, url);
   if (!provided) {
     return {
       ok: false,
@@ -179,7 +183,7 @@ export function verifyAdminPassword(password, config) {
   return { ok: true };
 }
 
-export function verifyAdminAuth(req, config) {
+export function verifyAdminAuth(request, config) {
   if (!config.adminPassword) {
     if (config.allowUnauthenticated) {
       return { ok: true };
@@ -192,14 +196,14 @@ export function verifyAdminAuth(req, config) {
   }
 
   // 1. Signed HttpOnly session cookie (WebUI)
-  const cookies = parseCookies(req.headers['cookie']);
+  const cookies = parseCookies(request.headers.get('cookie') || '');
   const sessionToken = cookies[SESSION_COOKIE_NAME];
   if (sessionToken && verifySessionToken(sessionToken, config)) {
     return { ok: true, mode: 'cookie' };
   }
 
   // 2. X-Admin-Password header (optional CLI/script automation)
-  const headerPass = req.headers['x-admin-password'];
+  const headerPass = request.headers.get('x-admin-password');
   if (typeof headerPass === 'string' && headerPass.trim()) {
     if (timingSafeEqualString(headerPass.trim(), config.adminPassword)) {
       return { ok: true, mode: 'header' };
@@ -208,7 +212,7 @@ export function verifyAdminAuth(req, config) {
   }
 
   // 3. Authorization: Bearer <ADMIN_PASSWORD>
-  const authHeader = req.headers['authorization'];
+  const authHeader = request.headers.get('authorization');
   if (typeof authHeader === 'string') {
     const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
     if (match && match[1].trim()) {

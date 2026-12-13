@@ -16,7 +16,8 @@ export function sha256Hex(input) {
 const ALPHANUM_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 export function generateAlphanumCode(length = 12) {
-  const bytes = crypto.randomBytes(length);
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
   let out = '';
   for (let i = 0; i < length; i++) {
     out += ALPHANUM_CHARS[bytes[i] % ALPHANUM_CHARS.length];
@@ -36,20 +37,25 @@ export function slugifyBankCode(value) {
     .replace(/^_+|_+$/g, '');
 }
 
-export function sanitizeHeaders(headers = {}) {
+export function sanitizeHeaders(headers) {
   const blocked = new Set(['x-api-key', 'x-admin-password', 'authorization', 'cookie', 'set-cookie']);
+  const allowed = new Set([
+    'content-type',
+    'user-agent',
+    'x-forwarded-for',
+    'x-real-ip',
+    'cf-connecting-ip',
+    'host',
+  ]);
   const out = {};
-  for (const [k, v] of Object.entries(headers)) {
-    const lk = k.toLowerCase();
+  if (!headers) return out;
+
+  const entries = typeof headers.entries === 'function' ? headers.entries() : Object.entries(headers);
+  for (const [k, v] of entries) {
+    const lk = String(k).toLowerCase();
     if (blocked.has(lk)) {
       out[lk] = '[REDACTED]';
-    } else if (
-      lk === 'content-type' ||
-      lk === 'user-agent' ||
-      lk === 'x-forwarded-for' ||
-      lk === 'x-real-ip' ||
-      lk === 'host'
-    ) {
+    } else if (allowed.has(lk)) {
       out[lk] = Array.isArray(v) ? v.join(', ') : String(v ?? '');
     }
   }

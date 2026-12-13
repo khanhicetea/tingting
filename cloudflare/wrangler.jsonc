@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tingting",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "DEFAULT_TIMEZONE": "+07:00",
+    "DEFAULT_CURRENCY": "VND",
+    "IOS_SHORTCUT_NAME": "TingTing Forward",
+    "SESSION_TTL_SECONDS": "604800"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tingting-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

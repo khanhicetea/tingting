@@ -1,0 +1,32 @@
+{
+  "name": "tingting-cloudflare",
+  "version": "1.0.3",
+  "description": "TingTing personal bank transaction manager (Cloudflare Workers + D1 port)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "npm run db:migrations:apply && wrangler deploy",
+    "db:migrations:apply": "wrangler d1 migrations apply DB --remote",
+    "db:migrations:local": "wrangler d1 migrations apply DB --local",
+    "sync": "node scripts/sync-assets.mjs",
+    "sync:check": "node scripts/sync-assets.mjs --check",
+    "test": "node --test test/*.test.js"
+  },
+  "cloudflare": {
+    "bindings": {
+      "API_KEY": {
+        "description": "Secret key used ONLY for POST /webhook/raw (X-Api-Key, Bearer, or ?api_key=). Generate a strong random string."
+      },
+      "ADMIN_PASSWORD": {
+        "description": "Password for logging into the Admin WebUI (/web) and calling /api/* endpoints. Must be different from API_KEY."
+      },
+      "SESSION_SECRET": {
+        "description": "Optional random salt for signing HttpOnly admin session cookies (e.g. `openssl rand -hex 32`)."
+      }
+    }
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

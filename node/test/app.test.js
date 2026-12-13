@@ -4,8 +4,8 @@ import { after, before, describe, it } from 'node:test';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { TingTingDB } from '../src/db.js';
-import { buildVietQrPayload, resolveBankBin } from '../src/qr.js';
-import { sha256Hex } from '../src/utils.js';
+import { buildVietQrPayload, resolveBankBin } from '../../shared/qr.js';
+import { sha256Hex } from '../../shared/utils.js';
 
 const WEBHOOK_API_KEY = 'webhook-super-secret-key';
 const ADMIN_PASSWORD = 'admin-vault-password-2026';
