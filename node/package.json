@@ -1,0 +1,14 @@
+{
+  "name": "tingting-node",
+  "version": "1.0.1",
+  "description": "TingTing personal bank transaction manager (Node.js + SQLite port)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning src/server.js",
+    "dev": "node --watch --no-warnings=ExperimentalWarning src/server.js",
+    "test": "node --no-warnings=ExperimentalWarning --test test/*.test.js"
+  }
+}

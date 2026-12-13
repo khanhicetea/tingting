@@ -1,0 +1,14 @@
+.git
+.gitignore
+.github
+.DS_Store
+.env
+**/.env
+node/data
+node/test
+node_modules
+**/node_modules
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
